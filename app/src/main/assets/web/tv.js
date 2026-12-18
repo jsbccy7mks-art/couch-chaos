@@ -1,0 +1,894 @@
+// Couch Chaos - TV side. This page IS the game host: it keeps the players, runs the games
+// and tells every phone what to show. The little server on the TV only passes messages along.
+(function () {
+  'use strict';
+  var CC = window.CC;
+  var MAXP = 8;
+  var MINP = 2;
+  var $app = document.getElementById('app');
+  var $overlay = document.getElementById('overlay');
+  var $toast = document.getElementById('toast');
+  var $conn = document.getElementById('conn');
+  var $fx = document.getElementById('fx');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function now() { return Date.now(); }
+  function byId(id) { return document.getElementById(id); }
+  function setText(id, t) { var e = byId(id); if (e && e.textContent !== String(t)) e.textContent = t; }
+  function copy(o) { var c = {}; for (var k in o) c[k] = o[k]; return c; }
+
+  var toastT = null;
+  function toast(msg) {
+    $toast.textContent = msg;
+    $toast.className = 'show';
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { $toast.className = ''; }, 2800);
+  }
+
+  // ------------------------------------------------------------------ sound
+  var actx = null;
+  function beep(freq, dur, vol) {
+    try {
+      if (!actx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        actx = new AC();
+      }
+      if (actx.state === 'suspended') actx.resume();
+      var o = actx.createOscillator();
+      var g = actx.createGain();
+      o.type = 'square';
+      o.frequency.value = freq;
+      g.gain.value = vol || 0.04;
+      o.connect(g);
+      g.connect(actx.destination);
+      o.start();
+      o.stop(actx.currentTime + (dur || 0.12));
+    } catch (e) { /* sound is a bonus */ }
+  }
+  function chime(good) {
+    var notes = good ? [523, 659, 784, 1047] : [330, 262];
+    notes.forEach(function (f, i) { setTimeout(function () { beep(f, 0.16, 0.05); }, i * 130); });
+  }
+
+  function confetti() {
+    var h = '';
+    for (var i = 0; i < 70; i++) {
+      h += '<i style="left:' + (Math.random() * 100) + '%;background:' + CC.COLORS[i % CC.COLORS.length] +
+        ';animation-duration:' + (2 + Math.random() * 2.6) + 's;animation-delay:' + (Math.random() * 0.9) + 's"></i>';
+    }
+    $fx.innerHTML = h;
+    setTimeout(function () { $fx.innerHTML = ''; }, 6000);
+  }
+
+  // ------------------------------------------------------------------ connection to the TV's own server
+  var ws = null;
+  var wsReady = false;
+  var retryT = null;
+  var info = null;
+
+  function connect() {
+    try {
+      ws = new WebSocket('ws://' + location.host + '/ws?role=host');
+    } catch (e) { retry(); return; }
+    ws.onopen = function () { wsReady = true; $conn.className = ''; };
+    ws.onmessage = function (ev) { onServer(String(ev.data)); };
+    ws.onclose = function () {
+      wsReady = false;
+      $conn.className = 'show';
+      for (var i = 0; i < players.length; i++) players[i].conn = false;
+      retry();
+    };
+    ws.onerror = function () { };
+  }
+  function retry() { clearTimeout(retryT); retryT = setTimeout(connect, 1000); }
+  function send(pid, obj) {
+    if (ws && wsReady) {
+      try { ws.send(pid + '|' + JSON.stringify(obj)); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function pollInfo() {
+    try {
+      fetch('/info').then(function (r) { return r.json(); }).then(function (j) {
+        if (!info || info.ip !== j.ip || info.port !== j.port) {
+          info = j;
+          if (scene.name === 'menu') render();
+        }
+      }).catch(function () { });
+    } catch (e) { /* old webview */ }
+  }
+  function joinUrl() { return info && info.ip ? 'http://' + info.ip + ':' + info.port + '/' : null; }
+
+  // ------------------------------------------------------------------ players
+  var players = []; // { pid, name, av, lvl, color, conn, view, dl, spectator, leftAt }
+  var D = null; // Telephone Doodle game in progress
+  var A = null; // Act It Out game in progress
+
+  function byPid(pid) {
+    for (var i = 0; i < players.length; i++) if (players[i].pid === pid) return players[i];
+    return null;
+  }
+  function inGame() { return D !== null || A !== null; }
+  function activePlayers() {
+    return players.filter(function (p) { return p.conn && !p.spectator; });
+  }
+  function freeColor() {
+    for (var i = 0; i < CC.COLORS.length; i++) {
+      var used = false;
+      for (var j = 0; j < players.length; j++) if (players[j].color === CC.COLORS[i]) used = true;
+      if (!used) return CC.COLORS[i];
+    }
+    return CC.COLORS[players.length % CC.COLORS.length];
+  }
+  function pickAvatar(p, want) {
+    function taken(a) {
+      for (var i = 0; i < players.length; i++) if (players[i] !== p && players[i].av === a) return true;
+      return false;
+    }
+    if (want && CC.AVATARS.indexOf(want) >= 0 && !taken(want)) return want;
+    if (p.av && !taken(p.av)) return p.av;
+    for (var i = 0; i < CC.AVATARS.length; i++) if (!taken(CC.AVATARS[i])) return CC.AVATARS[i];
+    return CC.AVATARS[0];
+  }
+  function cleanName(n) { return String(n == null ? '' : n).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); }
+
+  function menuView() { return { t: 'wait', e: '🛋️', msg: "You're in!", sub: 'Pick a game on the TV' }; }
+
+  function sendView(p, view, secs) {
+    p.view = view;
+    p.dl = secs ? now() + secs * 1000 : 0;
+    if (!p.conn) return;
+    var v = view;
+    if (secs) { v = copy(view); v.left = secs; }
+    send(p.pid, v);
+  }
+  function resend(p) {
+    var v = p.view || menuView();
+    if (p.dl) { v = copy(v); v.left = Math.max(0, Math.round((p.dl - now()) / 1000)); }
+    send(p.pid, v);
+  }
+  function sendAll(fn) { players.forEach(function (p) { fn(p); }); }
+
+  function onHello(pid, m) {
+    var p = byPid(pid);
+    var lvl = CC.LEVELS[m.lvl] ? m.lvl : 'k';
+    if (!p) {
+      if (players.length >= MAXP) {
+        var gone = null;
+        for (var i = 0; i < players.length; i++) if (!players[i].conn) gone = players[i];
+        if (gone && !inGame()) players.splice(players.indexOf(gone), 1);
+        else { send(pid, { t: 'full' }); return; }
+      }
+      p = { pid: pid, name: '', av: '', lvl: lvl, color: freeColor(), conn: true, view: null, dl: 0, spectator: inGame(), leftAt: 0 };
+      players.push(p);
+      if (p.spectator) p.view = { t: 'wait', e: '👀', msg: 'Game in progress', sub: "You'll be in the next one!" };
+    }
+    p.conn = true;
+    p.lvl = lvl;
+    p.name = cleanName(m.name) || ('Player ' + (players.indexOf(p) + 1));
+    p.av = pickAvatar(p, m.av);
+    send(p.pid, { t: 'me', av: p.av, name: p.name });
+    resend(p);
+    presenceChanged();
+  }
+
+  function presenceChanged() {
+    if (scene.name === 'menu') render();
+    var sc = scenes[scene.name];
+    if (sc && sc.status) sc.status();
+    if (D && D.phase === 'run') doodleCheckDone();
+    if (D && D.phase === 'vote') doodleCheckVotes();
+  }
+
+  function onServer(data) {
+    var a = data.indexOf('|');
+    var b = data.indexOf('|', a + 1);
+    if (a < 0 || b < 0) return;
+    var type = data.slice(0, a);
+    var pid = data.slice(a + 1, b);
+    var payload = data.slice(b + 1);
+    var p = byPid(pid);
+    if (type === 'J') {
+      if (p) { p.conn = true; presenceChanged(); }
+    } else if (type === 'L') {
+      if (p) { p.conn = false; p.leftAt = now(); presenceChanged(); }
+    } else if (type === 'M') {
+      var m;
+      try { m = JSON.parse(payload); } catch (e) { return; }
+      if (!m || typeof m !== 'object') return;
+      onMessage(pid, m);
+    }
+  }
+
+  function onMessage(pid, m) {
+    if (m.t === 'hello') { onHello(pid, m); return; }
+    var p = byPid(pid);
+    if (!p) { send(pid, { t: 'rejoin' }); return; }
+    if (!p.conn) { p.conn = true; presenceChanged(); }
+    switch (m.t) {
+      case 'submit': onSubmit(p, m); break;
+      case 'next': onNextRequest(p, m); break;
+      case 'vote': onVote(p, m); break;
+      case 'act': onAct(p, m); break;
+      default: break;
+    }
+  }
+
+  // ------------------------------------------------------------------ scenes and navigation
+  var scene = { name: 'menu', data: {} };
+  var scenes = {};
+  var menuFocus = 0;
+  var overlayOpen = false;
+  var cancelReplay = null;
+
+  function go(name, data) {
+    if (cancelReplay) { cancelReplay(); cancelReplay = null; }
+    scene = { name: name, data: data || {} };
+    render();
+  }
+  function render() {
+    if (cancelReplay) { cancelReplay(); cancelReplay = null; }
+    scenes[scene.name].render();
+  }
+
+  var GAMES = [
+    {
+      id: 'doodle', emoji: '✏️📞', title: 'Telephone Doodle',
+      desc: 'Draw it, pass it on, then watch it go wonderfully wrong.',
+      how: [['✏️', 'Everyone gets a silly idea and draws it'], ['👉', 'Pass it on! The next person guesses what they see'], ['🔁', 'Keep going: draw the guess, guess the drawing'], ['😂', 'Watch the TV to see how it all went wrong']],
+      rows: [{ key: 'speed', label: 'Drawing time', opts: ['Relaxed', 'Normal', 'Speedy'] }]
+    },
+    {
+      id: 'act', emoji: '🎭', title: 'Act It Out',
+      desc: 'No talking! Act out the secret word while everyone shouts guesses.',
+      how: [['📱', 'Your phone shows a secret word, just for you'], ['🎭', 'Act it out without making a sound'], ['📣', 'Everyone else shouts out their guesses']],
+      rows: [
+        { key: 'turns', label: 'Turns each', opts: ['1', '2', '3'] },
+        { key: 'secs', label: 'Time to act', opts: ['45 seconds', '60 seconds', '90 seconds'] }
+      ]
+    }
+  ];
+  var cfg = { doodle: { speed: 1 }, act: { turns: 1, secs: 1 } };
+  try {
+    var saved = JSON.parse(localStorage.getItem('cc_cfg') || 'null');
+    if (saved && saved.doodle && saved.act) cfg = saved;
+  } catch (e) { /* first run */ }
+  function saveCfg() { try { localStorage.setItem('cc_cfg', JSON.stringify(cfg)); } catch (e) { /* ignore */ } }
+
+  function keyName(e) {
+    var k = e.key;
+    var c = e.keyCode;
+    if (k === 'ArrowLeft' || c === 37) return 'left';
+    if (k === 'ArrowRight' || c === 39) return 'right';
+    if (k === 'ArrowUp' || c === 38) return 'up';
+    if (k === 'ArrowDown' || c === 40) return 'down';
+    if (k === 'Enter' || k === ' ' || c === 13 || c === 23 || c === 32 || c === 66) return 'ok';
+    if (k === 'Escape' || k === 'Backspace' || c === 27 || c === 8) return 'back';
+    return null;
+  }
+  document.addEventListener('keydown', function (e) {
+    var k = keyName(e);
+    if (!k) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    handleKey(k);
+  });
+  function handleKey(k) {
+    if (overlayOpen) {
+      if (k === 'ok') endGame();
+      else if (k === 'back') closeOverlay();
+      return;
+    }
+    if (k === 'back') { onBack(); return; }
+    var sc = scenes[scene.name];
+    if (sc && sc.key) sc.key(k);
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    while (el && el !== document.body && !(el.getAttribute && el.getAttribute('data-i') !== null)) el = el.parentNode;
+    if (!el || el === document.body || overlayOpen) return;
+    var sc = scenes[scene.name];
+    if (sc && sc.click) sc.click(parseInt(el.getAttribute('data-i'), 10));
+  });
+
+  function openQuit() {
+    overlayOpen = true;
+    $overlay.className = 'show';
+    $overlay.innerHTML = '<div class="box">Stop this game?<small>OK = yes, go back to the menu<br>BACK = keep playing</small></div>';
+  }
+  function closeOverlay() { overlayOpen = false; $overlay.className = ''; $overlay.innerHTML = ''; }
+
+  // Called by the Android app when the remote's BACK button is pressed. Returns true if we handled it.
+  function onBack() {
+    if (overlayOpen) { closeOverlay(); return true; }
+    if (scene.name === 'menu') return false;
+    if (scene.name === 'settings') { go('menu'); return true; }
+    openQuit();
+    return true;
+  }
+
+  function endGame() {
+    D = null;
+    A = null;
+    closeOverlay();
+    $fx.innerHTML = '';
+    players.forEach(function (p) { p.spectator = false; sendView(p, menuView()); });
+    go('menu');
+  }
+
+  setInterval(function () {
+    var sc = scenes[scene.name];
+    if (sc && sc.tick) sc.tick();
+    // forget phones that left the menu for a long time
+    if (scene.name === 'menu') {
+      var before = players.length;
+      players = players.filter(function (p) { return p.conn || now() - p.leftAt < 5 * 60 * 1000; });
+      if (players.length !== before) render();
+    }
+  }, 250);
+
+  // ------------------------------------------------------------------ small html helpers
+  function chipHtml(p, cls, info2) {
+    var src = info2 || p;
+    return '<div class="chip ' + (cls || '') + (p.conn === false ? ' away' : '') + '" style="background:' + src.color + '"><span class="av">' +
+      src.av + '</span><span class="nm">' + esc(src.name) + '</span>' + (src.lvl ? '<span class="lv">' + CC.LEVELS[src.lvl].emoji + '</span>' : '') + '</div>';
+  }
+  function logoHtml(small) {
+    return '<div class="logo' + (small ? ' small' : '') + '"><span class="l1">COUCH</span><span class="l2">CHAOS</span></div>';
+  }
+
+  // ------------------------------------------------------------------ MENU
+  scenes.menu = {
+    render: function () {
+      var url = joinUrl();
+      var join;
+      if (url) {
+        var shown = url.replace('http://', '').replace(/\/$/, '');
+        join = '<div class="join-box"><div class="qr">' + CC.qrSvg(url, { dark: '#0d0720', light: '#fffdf5', margin: 1 }) + '</div>' +
+          '<div class="jt">Scan to join!</div><div class="ju">' + esc(shown) + '</div>' +
+          '<div class="jh">Phone or tablet on the same Wi-Fi</div></div>';
+      } else {
+        join = '<div class="join-box nowifi"><div class="jt">📡 No network found</div><div class="jh" style="color:#0d0720">Connect this TV to Wi-Fi or Ethernet so phones can join.</div></div>';
+      }
+      var ready = activePlayers().length >= MINP;
+      var cards = '';
+      GAMES.forEach(function (g, i) {
+        cards += '<div class="card c' + i + (menuFocus === i ? ' focus' : '') + (ready ? '' : ' disabled') + '" data-i="' + i + '" id="card' + i + '">' +
+          '<div class="ci">' + g.emoji + '</div><div class="ct">' + g.title + '</div><div class="cd">' + g.desc + '</div><div class="cn">2 to 8 players</div></div>';
+      });
+      var pl = '';
+      players.forEach(function (p) { pl += chipHtml(p); });
+      var title = players.length === 0 ? 'Scan the code to join' : (players.length + ' of ' + MAXP + ' players' + (ready ? '' : ' · need at least ' + MINP));
+      $app.innerHTML = '<div class="screen menu"><div class="ver">v' + CC.VERSION + '</div>' +
+        '<div class="menu-left">' + logoHtml() + join + '</div>' +
+        '<div class="menu-right"><div class="pick">Pick a game!</div><div class="cards">' + cards + '</div>' +
+        '<div class="players-box"><div class="players-title">' + title + '</div><div class="players">' +
+        (pl || '<div class="noplayers">Nobody here yet. Grab a phone or tablet!</div>') + '</div></div></div>' +
+        '<div class="hint">◀ ▶ choose a game · <b>OK</b> to pick · <b>BACK</b> to quit</div></div>';
+    },
+    key: function (k) {
+      if (k === 'left') { menuFocus = 0; render(); }
+      else if (k === 'right') { menuFocus = GAMES.length - 1; render(); }
+      else if (k === 'ok') this.click(menuFocus);
+    },
+    click: function (i) {
+      menuFocus = i;
+      if (activePlayers().length < MINP) {
+        toast('Need at least ' + MINP + ' players. Scan the code with a phone!');
+        render();
+        var c = byId('card' + i);
+        if (c) c.className += ' shake';
+        return;
+      }
+      go('settings', { game: i, f: 0 });
+    }
+  };
+
+  // ------------------------------------------------------------------ SETTINGS / HOW TO PLAY
+  scenes.settings = {
+    render: function () {
+      var g = GAMES[scene.data.game];
+      var how = '';
+      g.how.forEach(function (s, i) { how += '<div class="step"><span class="n">' + s[0] + '</span>' + s[1] + '</div>'; });
+      var rows = '';
+      g.rows.forEach(function (r, i) {
+        var v = cfg[g.id][r.key];
+        rows += '<div class="row' + (scene.data.f === i ? ' focus' : '') + '" data-i="' + i + '"><span>' + r.label + '</span><span class="val">◀ ' + r.opts[v] + ' ▶</span></div>';
+      });
+      rows += '<div class="row go' + (scene.data.f === g.rows.length ? ' focus' : '') + '" data-i="' + g.rows.length + '">Let\'s go! 🎉</div>';
+      $app.innerHTML = '<div class="screen settings"><h1>' + g.emoji + ' ' + g.title + '</h1><div class="how">' + how + '</div><div class="rows">' + rows + '</div>' +
+        '<div class="hint">▲ ▼ move · ◀ ▶ change · <b>OK</b> start · <b>BACK</b> menu</div></div>';
+    },
+    key: function (k) {
+      var g = GAMES[scene.data.game];
+      var n = g.rows.length + 1;
+      var f = scene.data.f;
+      if (k === 'up') scene.data.f = (f + n - 1) % n;
+      else if (k === 'down') scene.data.f = (f + 1) % n;
+      else if ((k === 'left' || k === 'right') && f < g.rows.length) {
+        var r = g.rows[f];
+        var c = cfg[g.id];
+        c[r.key] = (c[r.key] + (k === 'right' ? 1 : r.opts.length - 1)) % r.opts.length;
+        saveCfg();
+      } else if (k === 'ok') {
+        if (f === g.rows.length) { this.start(); return; }
+        // OK on an option row cycles it
+        var rr = g.rows[f];
+        cfg[g.id][rr.key] = (cfg[g.id][rr.key] + 1) % rr.opts.length;
+        saveCfg();
+      }
+      render();
+    },
+    click: function (i) {
+      scene.data.f = i;
+      var g = GAMES[scene.data.game];
+      if (i === g.rows.length) this.start();
+      else this.key('ok');
+    },
+    start: function () {
+      if (activePlayers().length < MINP) { toast('Need at least ' + MINP + ' players'); go('menu'); return; }
+      if (GAMES[scene.data.game].id === 'doodle') doodleStart();
+      else actStart();
+    }
+  };
+
+  // ================================================================== TELEPHONE DOODLE
+  var DRAW_SECS = 75;
+  var TEXT_SECS = 40;
+  // ?ts=0.1 makes every timer ten times shorter (used by the automated tests)
+  var TS = parseFloat((location.search.match(/[?&]ts=([0-9.]+)/) || [])[1]) || 1;
+  function scaled(secs) { return TS === 1 ? secs : Math.max(3, Math.round(secs * TS)); }
+  var SPEED_MULT = [1.5, 1, 0.7];
+
+  function doodleStart() {
+    var ps = activePlayers().slice();
+    var N = ps.length;
+    var prompts = CC.shuffle(CC.PROMPTS).slice(0, N);
+    D = {
+      ps: ps, N: N, S: N >= 6 ? 6 : 4, speed: cfg.doodle.speed, step: -1, chains: [], sub: {}, info: {},
+      deadline: 0, phase: 'idle', kind: 'draw', rev: null, votes: {}
+    };
+    ps.forEach(function (p, i) {
+      D.info[p.pid] = { name: p.name, av: p.av, color: p.color };
+      D.chains.push({ start: p.pid, items: [{ k: 'prompt', e: prompts[i][0], t: prompts[i][1] }] });
+    });
+    players.forEach(function (p) {
+      p.spectator = ps.indexOf(p) < 0;
+      if (p.spectator) sendView(p, { t: 'wait', e: '👀', msg: 'Game in progress', sub: "You'll be in the next one!" });
+    });
+    doodleNextStep();
+  }
+
+  function chainIndex(pi, step) { return (((pi - step) % D.N) + D.N) % D.N; }
+
+  function doodleNextStep() {
+    D.step++;
+    if (D.step >= D.S) { doodleReveal(); return; }
+    D.sub = {};
+    D.finishing = false;
+    D.timeupSent = false;
+    D.lastBeep = -1;
+    D.kind = D.step % 2 === 0 ? 'draw' : 'text';
+    var base = (D.kind === 'draw' ? DRAW_SECS : TEXT_SECS) * SPEED_MULT[D.speed];
+    var maxSecs = 0;
+    D.ps.forEach(function (p, pi) {
+      var ch = D.chains[chainIndex(pi, D.step)];
+      var prev = ch.items[ch.items.length - 1];
+      var secs = scaled(Math.round(base * (p.lvl === 'l' ? 1.5 : 1)));
+      if (secs > maxSecs) maxSecs = secs;
+      if (D.kind === 'draw') {
+        sendView(p, { t: 'draw', step: D.step, e: prev.k === 'prompt' ? prev.e : '', txt: prev.t, big: prev.k === 'emoji', secs: secs, round: D.step + 1, rounds: D.S, lvl: p.lvl }, secs);
+      } else {
+        sendView(p, { t: 'text', step: D.step, strokes: prev.strokes, secs: secs, round: D.step + 1, rounds: D.S, emoji: p.lvl === 'l' }, secs);
+      }
+    });
+    D.deadline = now() + maxSecs * 1000;
+    D.phase = 'run';
+    go('dRun');
+  }
+
+  function onSubmit(p, m) {
+    if (!D || D.phase !== 'run' || m.step !== D.step) return;
+    var pi = D.ps.indexOf(p);
+    if (pi < 0 || D.sub[p.pid]) return;
+    var ch = D.chains[chainIndex(pi, D.step)];
+    if (D.kind === 'draw') {
+      ch.items.push({ k: 'draw', by: p.pid, strokes: CC.sanitizeStrokes(m.d) });
+    } else {
+      var txt = CC.clean(m.d) || (p.lvl === 'l' ? '❓' : '???');
+      ch.items.push({ k: p.lvl === 'l' ? 'emoji' : 'text', by: p.pid, t: txt });
+    }
+    D.sub[p.pid] = true;
+    sendView(p, { t: 'wait', e: '✅', msg: 'Sent!', sub: 'Waiting for the others…' });
+    if (scenes.dRun.status) scenes.dRun.status();
+    doodleCheckDone();
+  }
+
+  function doodleCheckDone() {
+    if (!D || D.phase !== 'run' || D.finishing) return;
+    var all = D.ps.every(function (p) { return D.sub[p.pid] || !p.conn; });
+    if (all) {
+      D.finishing = true;
+      setTimeout(doodleFinishStep, 700);
+    }
+  }
+
+  function doodleFinishStep() {
+    if (!D || D.phase !== 'run') return;
+    D.phase = 'between';
+    D.ps.forEach(function (p, pi) {
+      if (!D.sub[p.pid]) {
+        var ch = D.chains[chainIndex(pi, D.step)];
+        if (D.kind === 'draw') ch.items.push({ k: 'draw', by: p.pid, strokes: [] });
+        else ch.items.push({ k: p.lvl === 'l' ? 'emoji' : 'text', by: p.pid, t: p.lvl === 'l' ? '❓' : '???' });
+        D.sub[p.pid] = true;
+      }
+      sendView(p, { t: 'wait', e: '🔄', msg: 'Passing it on…', sub: '' });
+    });
+    var stepAtFinish = D.step;
+    setTimeout(function () { if (D && D.step === stepAtFinish) doodleNextStep(); }, 1000);
+  }
+
+  scenes.dRun = {
+    render: function () {
+      var draw = D.kind === 'draw';
+      $app.innerHTML = '<div class="screen run"><div class="rnd">ROUND ' + (D.step + 1) + ' OF ' + D.S + '</div>' +
+        '<div class="big">' + (draw ? '🎨 Everyone, draw it!' : '🤔 Everyone, what is it?') + '</div>' +
+        '<div class="timer" id="tm">' + Math.max(0, Math.ceil((D.deadline - now()) / 1000)) + '</div>' +
+        '<div class="players" id="st"></div><div class="hint">👀 Look at your phone!</div></div>';
+      this.status();
+    },
+    status: function () {
+      var el = byId('st');
+      if (!el || !D) return;
+      var h = '';
+      D.ps.forEach(function (p) { h += chipHtml(p, D.sub[p.pid] ? 'done' : 'working', D.info[p.pid]); });
+      el.innerHTML = h;
+    },
+    tick: function () {
+      if (!D || D.phase !== 'run') return;
+      var ms = D.deadline - now();
+      var left = Math.max(0, Math.ceil(ms / 1000));
+      setText('tm', left);
+      var tm = byId('tm');
+      if (tm) tm.className = 'timer' + (left <= 10 ? ' low' : '');
+      if (left <= 5 && left > 0 && D.lastBeep !== left) { D.lastBeep = left; beep(660, 0.1); }
+      if (ms <= 0 && !D.timeupSent) {
+        D.timeupSent = true;
+        D.graceAt = now() + 2500;
+        beep(220, 0.4, 0.06);
+        D.ps.forEach(function (p) { if (!D.sub[p.pid]) send(p.pid, { t: 'timeup', step: D.step }); });
+      }
+      if (D.timeupSent && now() > D.graceAt) doodleFinishStep();
+      // everybody left? stop wasting the evening
+      if (!D.ps.some(function (p) { return p.conn; })) {
+        D.alone = D.alone || now();
+        if (now() - D.alone > 45000) endGame();
+      } else D.alone = 0;
+    }
+  };
+
+  // ---- reveal
+  function doodleReveal() {
+    D.phase = 'reveal';
+    D.rev = { c: 0, shown: 1, ctr: 0 };
+    sendRevViews();
+    go('dReveal');
+  }
+  function sendRevViews() {
+    D.ps.forEach(function (p) { sendView(p, { t: 'rev', at: D.rev.ctr, chain: D.rev.c + 1, of: D.N }); });
+  }
+  function onNextRequest(p, m) {
+    if (D && D.phase === 'reveal' && m.at === D.rev.ctr) revealNext();
+  }
+  function revealNext() {
+    var r = D.rev;
+    var ch = D.chains[r.c];
+    if (r.shown < ch.items.length) r.shown++;
+    else if (r.c < D.N - 1) { r.c++; r.shown = 1; }
+    else { doodleVote(); return; }
+    r.ctr++;
+    sendRevViews();
+    render();
+  }
+  function lastLabel(it) { return it.k === 'emoji' ? it.t : '“' + it.t + '”'; }
+  function itemWho(it) { var i = D.info[it.by]; return i ? i.av + ' ' + esc(i.name) : '❓'; }
+
+  scenes.dReveal = {
+    render: function () {
+      var r = D.rev;
+      var ch = D.chains[r.c];
+      var it = ch.items[r.shown - 1];
+      var st = D.info[ch.start];
+      var stage;
+      if (it.k === 'prompt') stage = '<div class="who">The starting idea was…</div><div class="bubble prompt pop"><span class="em">' + it.e + '</span>' + esc(it.t) + '</div>';
+      else if (it.k === 'draw') stage = '<div class="who">' + itemWho(it) + ' drew this</div><canvas id="stagecv" width="800" height="600"></canvas>';
+      else if (it.k === 'emoji') stage = '<div class="who">' + itemWho(it) + ' picked…</div><div class="bubble guess emojis pop">' + esc(it.t) + '</div>';
+      else stage = '<div class="who">' + itemWho(it) + ' guessed…</div><div class="bubble guess pop">“' + esc(it.t) + '”</div>';
+      var summary = '';
+      if (r.shown === ch.items.length) {
+        summary = '<div class="summary">It started as <b>' + esc(ch.items[0].t) + '</b> and ended up as <b>' + esc(lastLabel(it)) + '</b></div>';
+      }
+      var thumbs = '';
+      for (var i = 0; i < r.shown; i++) {
+        var t = ch.items[i];
+        var cur = i === r.shown - 1 ? ' cur' : '';
+        if (t.k === 'prompt') thumbs += '<div class="thumb p' + cur + '">' + t.e + '</div>';
+        else if (t.k === 'draw') thumbs += '<div class="thumb' + cur + '"><canvas width="160" height="120" data-th="' + i + '"></canvas></div>';
+        else thumbs += '<div class="thumb t' + cur + '">' + esc(t.k === 'emoji' ? t.t : t.t.slice(0, 28)) + '</div>';
+      }
+      var last = r.c === D.N - 1 && r.shown === ch.items.length;
+      $app.innerHTML = '<div class="screen reveal"><div class="rev-head">Chain <b>' + (r.c + 1) + '</b> of ' + D.N + ' · started by <b>' + st.av + ' ' + esc(st.name) + '</b></div>' +
+        '<div class="stage">' + stage + '</div>' + summary + '<div class="thumbs">' + thumbs + '</div>' +
+        '<div class="hint">Press <b>OK</b> ' + (last ? 'to vote for your favourite' : 'for the next one') + ' · any phone can tap Next too</div></div>';
+      var cvs = $app.getElementsByTagName('canvas');
+      for (var k = 0; k < cvs.length; k++) {
+        var th = cvs[k].getAttribute('data-th');
+        if (th !== null) CC.paint(cvs[k], ch.items[parseInt(th, 10)].strokes, 1);
+      }
+      var sc = byId('stagecv');
+      if (sc) {
+        var ms = Math.max(1500, Math.min(4500, CC.countPoints(it.strokes) * 7));
+        cancelReplay = CC.replay(sc, it.strokes, ms);
+      }
+    },
+    key: function (k) { if (k === 'ok' || k === 'right') revealNext(); }
+  };
+
+  // ---- vote
+  function chainLabel(ch) {
+    var last = ch.items[ch.items.length - 1];
+    return ch.items[0].t + ' → ' + (last.k === 'emoji' ? last.t : last.t);
+  }
+  function doodleVote() {
+    D.phase = 'vote';
+    D.finishing = false;
+    D.votes = {};
+    var opts = D.chains.map(function (ch, i) {
+      var s = D.info[ch.start];
+      return { i: i, a: s.av, l: chainLabel(ch).slice(0, 80) };
+    });
+    D.ps.forEach(function (p) { sendView(p, { t: 'vote', opts: opts }); });
+    go('dVote');
+  }
+  function onVote(p, m) {
+    if (!D || D.phase !== 'vote') return;
+    var i = m.i | 0;
+    if (D.ps.indexOf(p) < 0 || i < 0 || i >= D.N || D.votes[p.pid] !== undefined) return;
+    D.votes[p.pid] = i;
+    sendView(p, { t: 'wait', e: '🗳️', msg: 'Vote counted!', sub: 'Waiting for the others…' });
+    setText('vc', voteCountText());
+    doodleCheckVotes();
+  }
+  function voteCountText() {
+    var voted = Object.keys(D.votes).length;
+    var need = D.ps.filter(function (p) { return p.conn || D.votes[p.pid] !== undefined; }).length;
+    return voted + ' of ' + need + ' votes in';
+  }
+  function doodleCheckVotes() {
+    if (!D || D.phase !== 'vote' || D.finishing) return;
+    var all = D.ps.every(function (p) { return D.votes[p.pid] !== undefined || !p.conn; });
+    if (all) { D.finishing = true; setTimeout(doodleResult, 900); }
+  }
+  scenes.dVote = {
+    render: function () {
+      var h = '';
+      D.chains.forEach(function (ch, i) {
+        var s = D.info[ch.start];
+        h += '<div class="chain"><span class="no">' + (i + 1) + '</span><span class="tx"><small>' + s.av + ' ' + esc(s.name) + '\'s chain</small>' + esc(chainLabel(ch)) + '</span></div>';
+      });
+      $app.innerHTML = '<div class="screen vote"><h1>🗳️ Vote for your favourite chain!</h1><div class="chains">' + h + '</div>' +
+        '<div class="sub-line" id="vc" style="margin-top:2rem">' + voteCountText() + '</div><div class="hint">Pick on your phone · <b>OK</b> to finish voting</div></div>';
+    },
+    key: function (k) { if (k === 'ok') { D.finishing = true; doodleResult(); } }
+  };
+
+  function doodleResult() {
+    if (!D || D.phase === 'result') return;
+    D.phase = 'result';
+    var tally = D.chains.map(function () { return 0; });
+    Object.keys(D.votes).forEach(function (pid) { tally[D.votes[pid]]++; });
+    var best = Math.max.apply(null, tally);
+    var winners = [];
+    tally.forEach(function (n, i) { if (n === best) winners.push(i); });
+    if (best === 0) winners = [Math.floor(Math.random() * D.N)];
+    D.tally = tally;
+    D.winners = winners;
+    D.ps.forEach(function (p) { sendView(p, { t: 'wait', e: '🏆', msg: 'Look at the TV!', sub: '' }); });
+    go('dResult', { f: 0 });
+    chime(true);
+    confetti();
+  }
+  scenes.dResult = {
+    render: function () {
+      var w = D.chains[D.winners[0]];
+      var last = w.items[w.items.length - 1];
+      var s = D.info[w.start];
+      var joint = D.winners.length > 1;
+      var list = '';
+      D.chains.forEach(function (ch, i) {
+        var win = D.winners.indexOf(i) >= 0;
+        list += '<div class="chain' + (win ? ' win' : '') + '"><span class="no">' + (i + 1) + '</span><span class="tx">' + esc(chainLabel(ch)) + '</span><span class="vt">' + D.tally[i] + ' 👍</span></div>';
+      });
+      $app.innerHTML = '<div class="screen result"><h1>🏆 ' + (joint ? 'It\'s a tie! Showing one favourite' : 'Favourite chain!') + '</h1>' +
+        '<div class="big-win"><div class="bubble prompt"><span class="em">' + w.items[0].e + '</span>' + esc(w.items[0].t) + '</div><div class="arrow">→</div><div class="bubble guess">' + esc(lastLabel(last)) + '</div></div>' +
+        '<div class="chains">' + list + '</div>' + endButtons(scene.data.f) + '</div>';
+    },
+    key: function (k) { endKey(k, this, doodleStart); },
+    click: function (i) { scene.data.f = i; endKey('ok', this, doodleStart); }
+  };
+
+  function endButtons(f) {
+    return '<div class="buttons"><div class="btn green' + (f === 0 ? ' focus' : '') + '" data-i="0">🔁 Play again</div><div class="btn pink' + (f === 1 ? ' focus' : '') + '" data-i="1">🏠 Back to menu</div></div>';
+  }
+  function endKey(k, sc, again) {
+    if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { scene.data.f = scene.data.f ? 0 : 1; render(); }
+    else if (k === 'ok') {
+      var playAgain = scene.data.f === 0;
+      endGame();
+      if (playAgain) {
+        if (activePlayers().length >= MINP) again();
+        else toast('Need at least ' + MINP + ' players');
+      }
+    }
+  }
+
+  // ================================================================== ACT IT OUT
+  function actStart() {
+    var ps = activePlayers().slice();
+    var turns = [1, 2, 3][cfg.act.turns];
+    var order = [];
+    for (var t = 0; t < turns; t++) {
+      var round;
+      var tries = 0;
+      do { round = CC.shuffle(ps); tries++; } while (ps.length > 1 && order.length && round[0] === order[order.length - 1] && tries < 20);
+      order = order.concat(round);
+    }
+    A = { ps: ps, order: order, idx: -1, secs: scaled([45, 60, 90][cfg.act.secs]), used: { l: {}, k: {}, a: {} }, phase: 'idle', actor: null, word: null, dl: 0, ok: false, info: {} };
+    ps.forEach(function (p) { A.info[p.pid] = { name: p.name, av: p.av, color: p.color }; });
+    players.forEach(function (p) {
+      p.spectator = ps.indexOf(p) < 0;
+      if (p.spectator) sendView(p, { t: 'wait', e: '👀', msg: 'Game in progress', sub: "You'll be in the next one!" });
+    });
+    actNextTurn();
+  }
+
+  function actNextTurn() {
+    A.idx++;
+    if (A.idx >= A.order.length) {
+      A.phase = 'end';
+      A.ps.forEach(function (p) { sendView(p, { t: 'wait', e: '🎬', msg: "That's a wrap!", sub: 'Look at the TV' }); });
+      go('actEnd', { f: 0 });
+      chime(true);
+      confetti();
+      return;
+    }
+    A.actor = A.order[A.idx];
+    A.phase = 'intro';
+    A.word = null;
+    A.ps.forEach(function (p) {
+      if (p === A.actor) sendView(p, { t: 'actor', phase: 'ready', n: A.idx + 1, of: A.order.length });
+      else sendView(p, { t: 'wait', e: A.actor.av, msg: A.actor.name + ' is up next!', sub: 'Get ready to guess' });
+    });
+    go('actIntro');
+  }
+
+  function actPickWord() {
+    var lvl = A.actor.lvl;
+    var list = CC.WORDS[lvl];
+    var used = A.used[lvl];
+    var avail = [];
+    for (var i = 0; i < list.length; i++) if (!used[i]) avail.push(i);
+    if (avail.length === 0) { A.used[lvl] = used = {}; for (var j = 0; j < list.length; j++) avail.push(j); }
+    var pick = avail[Math.floor(Math.random() * avail.length)];
+    used[pick] = true;
+    return list[pick];
+  }
+
+  function actActorView() {
+    return { t: 'actor', phase: 'acting', e: A.word[0], txt: A.word[1], lvl: A.actor.lvl };
+  }
+
+  function onAct(p, m) {
+    if (!A || p !== A.actor) return;
+    if (m.a === 'ready' && A.phase === 'intro') {
+      A.phase = 'acting';
+      A.word = actPickWord();
+      A.dl = now() + A.secs * 1000;
+      A.lastBeep = -1;
+      sendView(p, actActorView(), A.secs);
+      A.ps.forEach(function (q) {
+        if (q !== p) sendView(q, { t: 'wait', e: '📣', msg: 'Shout your guesses!', sub: p.name + ' is acting' });
+      });
+      go('actRun');
+    } else if (m.a === 'skip' && A.phase === 'acting') {
+      A.word = actPickWord();
+      var left = Math.max(1, Math.round((A.dl - now()) / 1000));
+      sendView(p, actActorView(), left);
+    } else if (m.a === 'got' && A.phase === 'acting') {
+      actDone(true);
+    } else if (m.a === 'next' && A.phase === 'reveal') {
+      actNextTurn();
+    }
+  }
+
+  function actDone(ok) {
+    if (!A || A.phase !== 'acting') return;
+    A.phase = 'reveal';
+    A.ok = ok;
+    A.ps.forEach(function (p) {
+      if (p === A.actor) sendView(p, { t: 'actor', phase: 'done', ok: ok, e: A.word[0], txt: A.word[1] });
+      else sendView(p, { t: 'wait', e: ok ? '🎉' : '⏰', msg: ok ? 'They got it!' : "Time's up!", sub: 'The word was: ' + A.word[1] });
+    });
+    go('actReveal');
+    chime(ok);
+    if (ok) confetti();
+  }
+
+  scenes.actIntro = {
+    render: function () {
+      var a = A.actor;
+      var away = !a.conn;
+      $app.innerHTML = '<div class="screen actor"><div class="rnd" style="color:#b9a8ee;font-size:1.8rem">TURN ' + (A.idx + 1) + ' OF ' + A.order.length + '</div>' +
+        '<div class="bigav pop" style="background:' + a.color + '">' + a.av + '</div><h1>' + esc(a.name) + ', you\'re up!</h1>' +
+        '<p>' + (away ? esc(a.name) + ' has dropped out. Press OK to skip this turn.' : esc(a.name) + ': tap “Show my word” on your phone. Everyone else: get ready to guess!') + '</p>' +
+        '<div class="hint"><b>OK</b> = skip this turn</div></div>';
+    },
+    status: function () { if (A && A.phase === 'intro') render(); },
+    key: function (k) { if (k === 'ok') actNextTurn(); }
+  };
+  scenes.actRun = {
+    render: function () {
+      var a = A.actor;
+      $app.innerHTML = '<div class="screen run"><div class="rnd">TURN ' + (A.idx + 1) + ' OF ' + A.order.length + '</div>' +
+        '<div class="big">🎭 ' + a.av + ' ' + esc(a.name) + ' is acting!</div>' +
+        '<div class="timer" id="tm">' + Math.max(0, Math.ceil((A.dl - now()) / 1000)) + '</div>' +
+        '<div class="sub-line">No talking, just acting! Everyone else, shout your guesses 📣</div></div>';
+    },
+    tick: function () {
+      if (!A || A.phase !== 'acting') return;
+      var ms = A.dl - now();
+      var left = Math.max(0, Math.ceil(ms / 1000));
+      setText('tm', left);
+      var tm = byId('tm');
+      if (tm) tm.className = 'timer' + (left <= 10 ? ' low' : '');
+      if (left <= 5 && left > 0 && A.lastBeep !== left) { A.lastBeep = left; beep(660, 0.1); }
+      if (ms <= 0) actDone(false);
+    }
+  };
+  scenes.actReveal = {
+    render: function () {
+      var w = A.word;
+      $app.innerHTML = '<div class="screen actor"><h1>' + (A.ok ? '🎉 Got it!' : '⏰ Time\'s up!') + '</h1><p>The word was…</p>' +
+        '<div class="word pop">' + (w[0] ? '<span class="em">' + w[0] + '</span>' : '') + esc(w[1]) + '</div>' +
+        '<div class="hint">Press <b>OK</b> for the next turn</div></div>';
+    },
+    key: function (k) { if (k === 'ok') actNextTurn(); }
+  };
+  scenes.actEnd = {
+    render: function () {
+      $app.innerHTML = '<div class="screen actor"><h1>🎬 That\'s a wrap!</h1><p>Everyone had a go. Great acting!</p>' + endButtons(scene.data.f) + '</div>';
+    },
+    key: function (k) { endKey(k, this, actStart); },
+    click: function (i) { scene.data.f = i; endKey('ok', this, actStart); }
+  };
+
+  // ------------------------------------------------------------------ go!
+  window.cc = {
+    onBack: onBack,
+    key: handleKey,
+    // read-only peek used by the automated tests
+    peek: function () {
+      return { scene: scene.name, players: players.length, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind } : null, act: A ? { idx: A.idx, phase: A.phase, of: A.order.length } : null };
+    }
+  };
+  render();
+  connect();
+  pollInfo();
+  setInterval(pollInfo, 5000);
+})();

@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.couchchaos.tv'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.couchchaos.tv'
+        minSdk 21
+        targetSdk 35
+        versionCode (project.findProperty('ccVersionCode') ?: '1').toInteger()
+        versionName (project.findProperty('ccVersionName') ?: '1.0.0')
+    }
+
+    // Release builds are signed with a key you provide (see README). Without one, the build is
+    // signed with the standard debug key so it still installs.
+    signingConfigs {
+        release {
+            def ks = System.getenv('CC_KEYSTORE')
+            if (ks != null && new File(ks).exists()) {
+                storeFile new File(ks)
+                storePassword System.getenv('CC_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('CC_KEY_ALIAS')
+                keyPassword System.getenv('CC_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (System.getenv('CC_KEYSTORE') != null && new File(System.getenv('CC_KEYSTORE')).exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+}
