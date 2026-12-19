@@ -27,14 +27,15 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Check the game server (compile it, start it, run the hub tests)
         run: |
           mkdir -p /tmp/ccdev
           javac -d /tmp/ccdev app/src/main/java/com/couchchaos/tv/GameServer.java dev/DevMain.java
           java -cp /tmp/ccdev DevMain app/src/main/assets/web 8080 &
-          sleep 3
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/info >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:8080/info
           node tests/hub.test.js 8080
           for f in app/src/main/assets/web/*.js; do node --check "$f"; done
 

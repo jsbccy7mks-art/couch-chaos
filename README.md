@@ -64,7 +64,7 @@ Adding a game means adding a scene to `tv.js`, a view to `play.js`, and an entry
 
 ## Working on it without a TV
 
-You only need Java and Node.
+You only need Java and Node 22 or newer (the tests use its built-in WebSocket).
 
 ```
 javac -d /tmp/ccdev app/src/main/java/com/couchchaos/tv/GameServer.java dev/DevMain.java
