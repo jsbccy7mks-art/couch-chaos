@@ -2,6 +2,10 @@ plugins {
     id 'com.android.application'
 }
 
+// Set by the build workflow (-PccVersionCode=.. -PccVersionName=..); plain defaults for local builds.
+def ccCode = Integer.parseInt((project.findProperty('ccVersionCode') ?: '1').toString())
+def ccName = (project.findProperty('ccVersionName') ?: '1.0.0').toString()
+
 android {
     namespace 'com.couchchaos.tv'
     compileSdk 35
@@ -10,8 +14,8 @@ android {
         applicationId 'com.couchchaos.tv'
         minSdk 21
         targetSdk 35
-        versionCode (project.findProperty('ccVersionCode') ?: '1').toInteger()
-        versionName (project.findProperty('ccVersionName') ?: '1.0.0')
+        versionCode ccCode
+        versionName ccName
     }
 
     // Release builds are signed with a key you provide (see README). Without one, the build is
