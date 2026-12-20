@@ -1,0 +1,51 @@
+# Where they could be: emoji | phrase | clash words (optional)
+🏫|at school|
+🏪|in a shop|
+🏰|in a castle|castle
+🎪|at the circus|
+🌋|on a volcano|volcano
+🗻|on top of a mountain|mountain
+🌊|in the sea|
+🌴|on a desert island|
+⛺|at a campsite|
+🎡|at the fairground|
+🚉|at the train station|train
+⚽|on a football pitch|football
+🌳|in the park|
+🌌|in space|
+🌆|in a big city|
+🏠|at home|house
+🍳|in the kitchen|
+🛌|in the bedroom|
+🛁|in the bath|bath
+🌲|in a forest|tree
+🌵|in the desert|cactus
+⛄|in the snow|snowman
+🐠|under the sea|fish
+🛒|at the supermarket|trolley
+🏊|at the swimming pool|
+🎠|on a merry-go-round|
+🚏|at the bus stop|bus
+✈️|at the airport|
+📚|in the library|book
+🍦|at the ice cream shop|ice cream
+🍴|at a restaurant|
+🎤|at a concert|
+🎂|at a birthday party|
+🎄|at Christmas|
+🌙|on the moon|moon
+🚀|on a rocket|rocket
+⛵|on a boat|boat
+🚂|on a train|train
+🚌|on a bus|bus
+☁️|up in the clouds|cloud
+🌈|under a rainbow|rainbow
+🌴|at the seaside|
+🌃|in the middle of the night|
+🌅|at sunrise|
+🌄|at sunset|
+🏡|in the garden|
+🏢|in an office|
+🎬|at the cinema|
+🚗|in a car|car
+🏔️|in the mountains|mountain

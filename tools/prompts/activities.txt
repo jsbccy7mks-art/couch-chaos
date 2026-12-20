@@ -1,0 +1,128 @@
+# What they could be doing: emoji | -ing phrase | words that clash with a subject (comma separated, optional)
+# A subject whose text contains one of those words is never paired with the activity.
+🚲|riding a bicycle|bicycle
+🛴|riding a scooter|scooter
+🏄|surfing a giant wave|
+🏊|swimming in a pool|
+🎿|skiing down a snowy hill|
+🏂|snowboarding down a mountain|mountain
+🛶|paddling a canoe|boat
+🚣|rowing a boat|boat
+🍕|eating a huge pizza|pizza
+🍝|eating spaghetti|spaghetti
+🍦|eating an ice cream|ice cream
+🍔|eating a burger|burger
+🍰|baking a cake|cake
+🍪|baking biscuits|biscuit
+🥞|flipping pancakes|pancake
+🍳|cooking breakfast|egg
+🍵|drinking a cup of tea|
+🎸|playing the guitar|guitar
+🎹|playing the piano|piano
+🥁|playing the drums|drum
+🎺|playing the trumpet|trumpet
+🎻|playing the violin|violin
+🎤|singing on a stage|
+💃|dancing at a party|
+🕺|dancing to disco music|
+👑|wearing a crown|crown
+🎩|wearing a top hat|hat
+👓|wearing giant glasses|glasses
+👢|wearing big wellies|boot
+🎒|carrying a heavy backpack|backpack
+✈️|flying a plane|plane
+🚁|flying a helicopter|helicopter
+🚀|flying a rocket|rocket
+🎏|flying a kite|
+🎈|floating away with balloons|balloon
+🚌|driving a bus|bus
+🚜|driving a tractor|tractor
+🚒|driving a fire engine|fire engine
+🚕|driving a taxi|taxi
+🚤|driving a speedboat|speedboat
+🔨|building a house|house
+🎨|painting a picture|
+📖|reading a book|book
+📞|answering the phone|phone
+📷|taking a photo|camera
+💻|typing on a laptop|laptop
+🛒|pushing a shopping trolley|trolley
+🚿|having a shower|
+🛁|having a bubble bath|bath
+🛌|sleeping in a bed|
+😴|snoring loudly|
+⛺|camping in a tent|
+🎣|going fishing|
+🌴|building a sandcastle|castle
+☔|dancing in the rain|umbrella
+🌳|climbing a tree|tree
+🗻|climbing a mountain|mountain
+🌱|planting a flower|
+⚽|playing football|football
+🏀|playing basketball|basketball
+🎾|playing tennis|tennis
+🏓|playing table tennis|
+🏏|playing cricket|
+🎳|going bowling|
+⛳|playing golf|
+🤹|juggling oranges|orange
+🎪|performing in a circus|
+🎭|acting in a play|
+🎮|playing video games|games controller
+🎲|playing a board game|
+🎁|opening a present|present
+🎂|blowing out birthday candles|cake
+📚|doing homework|books
+🔭|looking through a telescope|
+🤧|sneezing really loudly|
+😂|laughing so hard|
+🙈|hiding behind a tree|tree
+🏃|running a race|
+🚶|going for a walk|
+🤸|doing a cartwheel|
+🎢|riding a roller coaster|
+🎡|riding a big wheel|
+🚪|knocking on a door|door
+🔑|looking for a lost key|key
+📦|carrying a huge parcel|box
+📬|delivering the post|
+🐾|following muddy footprints|
+🔔|ringing a bell|bell
+💐|holding a bunch of flowers|
+✨|doing magic tricks|
+🌈|sliding down a rainbow|rainbow
+☁️|sitting on a cloud|cloud
+🌙|dancing on the moon|moon
+⭐|catching a falling star|star
+🏠|stuck in a chimney|house
+🌳|stuck in a tree|tree
+📦|hiding in a cardboard box|box
+🎩|pulling a rabbit out of a hat|hat,rabbit
+🍯|eating honey|honey
+🧀|nibbling cheese|cheese
+🍉|eating a slice of watermelon|watermelon
+🥕|munching a carrot|carrot
+🍿|eating popcorn at the cinema|popcorn
+🥛|drinking a big glass of milk|
+🍫|sharing a chocolate bar|chocolate
+💪|lifting a heavy weight|
+👋|waving hello|
+🙋|putting a hand up in class|
+🤝|shaking hands|
+🎬|making a movie|
+📺|watching television|television
+💤|having a little nap|
+🌻|watering the flowers|flower,sunflower
+⏰|waking up late|clock
+🚏|waiting for a bus|bus
+⚓|sailing the seven seas|boat,anchor
+🌊|riding on a wave|
+🌋|standing on a volcano|volcano
+🍇|squashing grapes|grape
+🎯|aiming at a target|
+🧲|stuck to a fridge|
+🏆|winning a trophy|
+🎉|throwing a party|
+🐢|having a slow race|tortoise
+🚧|digging up the road|
+🔧|fixing a car|car

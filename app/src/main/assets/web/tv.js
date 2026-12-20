@@ -212,6 +212,7 @@
     if (!p.conn) { p.conn = true; presenceChanged(); }
     switch (m.t) {
       case 'submit': onSubmit(p, m); break;
+      case 'skip': onSkip(p, m); break;
       case 'next': onNextRequest(p, m); break;
       case 'vote': onVote(p, m); break;
       case 'act': onAct(p, m); break;
@@ -549,17 +550,51 @@
   function scaled(secs) { return TS === 1 ? secs : Math.max(3, Math.round(secs * TS)); }
   var SPEED_MULT = [1.5, 1, 0.7];
 
+  // ---- the prompts: dealt from a shuffled deck the TV remembers, so nothing repeats until all have been seen
+  if (!CC.PROMPTS || !CC.PROMPTS.length) CC.PROMPTS = [['🐶🚲', 'A dog riding a bicycle'], ['🐉🍰', 'A dragon eating a birthday cake'], ['🐧🏄', 'A penguin surfing a huge wave']];
+  var memStore = { v: {}, getItem: function (k) { return this.v[k] || null; }, setItem: function (k, x) { this.v[k] = x; } };
+  var promptDeck = CC.makeDeck(CC.PROMPTS.length, (function () { try { return window.localStorage || memStore; } catch (e) { return memStore; } })(), 'cc_deck');
+  // avoid: texts already in use this game, so two players never draw the same thing
+  function nextPrompt(avoid) {
+    var i = promptDeck.next(function (c) { return avoid.indexOf(CC.PROMPTS[c][1]) >= 0; });
+    return CC.PROMPTS[i];
+  }
+
+  // ---- who guesses whose drawing: a fresh shuffle every game. Nobody gets their own, everybody gets one,
+  // and (when there is a choice) nobody gets the drawing they guessed last game.
+  var lastDeal = null; // guesser pid -> drawer pid, from the previous game
+  function dealGuesses(ps) {
+    var N = ps.length;
+    var idx = ps.map(function (p, i) { return i; });
+    var pick = null;
+    var fallback = null;
+    for (var t = 0; t < 400 && !pick; t++) {
+      var perm = CC.shuffle(idx);
+      var mine = perm.some(function (v, i) { return v === i; });
+      if (mine) continue;
+      if (!fallback) fallback = perm;
+      var again = lastDeal && perm.some(function (v, i) { return lastDeal[ps[i].pid] === ps[v].pid; });
+      if (!again) pick = perm;
+    }
+    pick = pick || fallback || idx.map(function (i) { return (i + 1) % N; });
+    lastDeal = {};
+    pick.forEach(function (v, i) { lastDeal[ps[i].pid] = ps[v].pid; });
+    return pick;
+  }
+
   function doodleStart() {
     var ps = activePlayers().slice();
     var N = ps.length;
-    var prompts = CC.shuffle(CC.PROMPTS).slice(0, N);
     D = {
-      ps: ps, N: N, S: 2, speed: cfg.doodle.speed, step: -1, chains: [], sub: {}, info: {},
+      ps: ps, N: N, S: 2, speed: cfg.doodle.speed, step: -1, chains: [], sub: {}, info: {}, skips: {}, give: dealGuesses(ps),
       deadline: 0, phase: 'idle', kind: 'draw', rev: null, votes: {}
     };
-    ps.forEach(function (p, i) {
+    var used = [];
+    ps.forEach(function (p) {
+      var pr = nextPrompt(used);
+      used.push(pr[1]);
       D.info[p.pid] = { name: p.name, av: p.av, color: p.color };
-      D.chains.push({ start: p.pid, items: [{ k: 'prompt', e: prompts[i][0], t: prompts[i][1] }] });
+      D.chains.push({ start: p.pid, items: [{ k: 'prompt', e: pr[0], t: pr[1] }] });
     });
     players.forEach(function (p) {
       p.spectator = ps.indexOf(p) < 0;
@@ -568,8 +603,26 @@
     doodleNextStep();
   }
 
-  // step 0: everyone draws their own idea. step 1: everyone guesses the drawing of the player before them.
-  function chainIndex(pi, step) { return (((pi - step) % D.N) + D.N) % D.N; }
+  // step 0: everyone draws their own idea. step 1: everyone guesses a drawing picked for them by dealGuesses().
+  function chainIndex(pi, step) { return step === 0 ? pi : D.give[pi]; }
+
+  function drawView(p, ch, secs) {
+    var prev = ch.items[ch.items.length - 1];
+    return { t: 'draw', step: D.step, e: prev.k === 'prompt' ? prev.e : '', txt: prev.t, big: prev.k === 'emoji', secs: secs, round: D.step + 1, rounds: D.S, lvl: p.lvl, skip: D.step === 0 && !D.skips[p.pid] };
+  }
+
+  // A player can swap their prompt once, if it is too hard or they have had it before.
+  function onSkip(p, m) {
+    if (!D || D.phase !== 'run' || D.kind !== 'draw' || D.step !== 0 || m.step !== 0) return;
+    var pi = D.ps.indexOf(p);
+    if (pi < 0 || D.sub[p.pid] || D.skips[p.pid]) return;
+    var ch = D.chains[pi];
+    var np = nextPrompt(D.chains.map(function (c) { return c.items[0].t; }));
+    D.skips[p.pid] = true;
+    ch.items[0] = { k: 'prompt', e: np[0], t: np[1] };
+    var secs = Math.max(1, Math.round((p.dl - now()) / 1000));
+    sendView(p, drawView(p, ch, secs), secs);
+  }
 
   function doodleNextStep() {
     D.step++;
@@ -587,7 +640,7 @@
       var secs = scaled(Math.round(base * (p.lvl === 'l' ? 1.5 : 1)));
       if (secs > maxSecs) maxSecs = secs;
       if (D.kind === 'draw') {
-        sendView(p, { t: 'draw', step: D.step, e: prev.k === 'prompt' ? prev.e : '', txt: prev.t, big: prev.k === 'emoji', secs: secs, round: D.step + 1, rounds: D.S, lvl: p.lvl }, secs);
+        sendView(p, drawView(p, ch, secs), secs);
       } else {
         sendView(p, { t: 'text', step: D.step, strokes: prev.strokes, secs: secs, round: D.step + 1, rounds: D.S, emoji: p.lvl === 'l' }, secs);
       }
@@ -681,6 +734,7 @@
   // ---- reveal
   function doodleReveal() {
     D.phase = 'reveal';
+    D.chains = CC.shuffle(D.chains); // reveal (and vote) in a different order every game
     D.rev = { c: 0, shown: 1, ctr: 0 };
     sendRevViews();
     go('dReveal');
@@ -992,7 +1046,7 @@
     key: handleKey,
     // read-only peek used by the automated tests
     peek: function () {
-      return { scene: scene.name, update: U ? U.s : null, menuFocus: menuFocus, players: players.length, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind } : null, act: A ? { idx: A.idx, phase: A.phase, of: A.order.length } : null };
+      return { scene: scene.name, update: U ? U.s : null, menuFocus: menuFocus, players: players.length, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind, give: D.give, ps: D.ps.map(function (q) { return q.pid; }), skips: Object.keys(D.skips).length, owners: D.chains.map(function (c) { return c.start; }), prompts: D.chains.map(function (c) { return c.items[0].t; }) } : null, deck: promptDeck.state(), act: A ? { idx: A.idx, phase: A.phase, of: A.order.length } : null };
     }
   };
   pollUpdate(); // know about a waiting update before the first menu is drawn

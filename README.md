@@ -7,7 +7,10 @@ plays on their own phone, iPad or tablet by scanning a QR code. Nothing to insta
 
 - **Telephone Doodle**: everybody secretly gets a silly prompt and draws it. Then each player sees only the
   drawing of the person before them and guesses what it is. The TV reveals the drawing, the guess, and the
-  secret idea, one by one, and everyone votes for the funniest. No scores.
+  secret idea, one by one, and everyone votes for the funniest. No scores. Who guesses whose drawing is
+  shuffled every game (never your own, and never the same person two games running when there is a choice),
+  and each player can **Skip** their idea once if it is too hard. There are over 2,300 family-friendly
+  ideas, dealt from a shuffled deck the TV remembers, so nothing repeats until every one has been used.
 - **Act It Out**: the actor's phone shows a secret word, everybody else shouts guesses. Words match each
   player's level (little ones, big kids, grown-ups). No points.
 
@@ -72,6 +75,11 @@ app knows a newer one exists.
 - `app/src/main/assets/web/tv.js` is the whole game engine: menu, settings, Telephone Doodle, Act It Out.
   Phones (`play.js`) are thin controllers that draw whatever view the host sends them, so the game rules
   live in one place.
+- `prompts.js` holds the Telephone Doodle ideas. It is **generated** by `tools/make-prompts.py` from the text
+  files in `tools/prompts/` (hand-written scenes, plus silly combinations of characters, activities and
+  places). Edit those and run `python3 tools/make-prompts.py`; it removes duplicates, rejects unfriendly words
+  and emoji that older TVs cannot draw. `deck.js` deals them without repeats and stores only a seed and a
+  position.
 - `MainActivity.java` starts the server, shows the TV page in a WebView, keeps the screen on, and passes the
   remote's BACK button to the game first (`window.cc.onBack()`).
 - `Updater.java` (with `UpdateCheck.java` and `MiniJson.java`) checks the GitHub releases for a newer build,
@@ -102,6 +110,8 @@ node tests/e2e.js all           # full games in a real browser: both games, time
 node tests/e2e2.js all          # 7 players, late joiner, 9th player turned away, refresh, TV restart,
                                 # BACK button, drawing with a finger
 node tests/e2e3.js              # the update screens, against a stand-in for the app's update bridge
+node tests/e2e4.js              # Telephone Doodle: guesser mixing, Skip button, no repeated prompts
+node tests/deck.test.js         # the prompt list (family friendly, no duplicates) and the deck (no repeats)
 
 javac -d /tmp/ut app/src/main/java/com/couchchaos/tv/MiniJson.java \
   app/src/main/java/com/couchchaos/tv/UpdateCheck.java dev/UpdateTest.java

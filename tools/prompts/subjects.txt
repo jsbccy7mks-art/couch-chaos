@@ -1,0 +1,178 @@
+# Things that can star in a drawing prompt: emoji | text (with its a/an)
+# Emoji are kept to Unicode 10 or older so older Android TVs can show them.
+🐶|a dog
+🐱|a cat
+🐭|a mouse
+🐹|a hamster
+🐰|a rabbit
+🦊|a fox
+🐻|a bear
+🐼|a panda
+🐨|a koala
+🐯|a tiger
+🦁|a lion
+🐮|a cow
+🐷|a pig
+🐸|a frog
+🐵|a monkey
+🐔|a chicken
+🐧|a penguin
+🐦|a bird
+🐤|a baby chick
+🦆|a duck
+🦉|an owl
+🐺|a wolf
+🐴|a horse
+🦄|a unicorn
+🐝|a bee
+🐛|a caterpillar
+🦋|a butterfly
+🐌|a snail
+🐞|a ladybird
+🐜|an ant
+🐢|a tortoise
+🐍|a snake
+🦎|a lizard
+🐙|an octopus
+🦀|a crab
+🐠|a fish
+🐡|a pufferfish
+🐬|a dolphin
+🐳|a whale
+🦈|a shark
+🐊|a crocodile
+🐘|an elephant
+🦒|a giraffe
+🦓|a zebra
+🦏|a rhino
+🦍|a gorilla
+🐪|a camel
+🐑|a sheep
+🐐|a goat
+🦃|a turkey
+🦅|an eagle
+🐉|a dragon
+🦌|a deer
+🦐|a prawn
+🦑|a squid
+🐱|a kitten
+🐶|a puppy
+🐓|a rooster
+🦇|a bat
+👽|an alien
+🤖|a robot
+👻|a friendly ghost
+🎅|Santa
+👸|a princess
+🤴|a prince
+🤡|a clown
+⛄|a snowman
+👷|a builder
+👮|a police officer
+🎃|a pumpkin
+🧙|a wizard
+🧜|a mermaid
+🧚|a fairy
+🧝|an elf
+👴|a grandad
+👵|a granny
+👦|a boy
+👧|a girl
+💂|a royal guard
+🤠|a cowboy
+🍎|an apple
+🍌|a banana
+🍕|a slice of pizza
+🍔|a burger
+🌭|a hot dog
+🍟|a portion of chips
+🍩|a doughnut
+🍪|a biscuit
+🍰|a slice of cake
+🍦|an ice cream
+🍓|a strawberry
+🍉|a watermelon
+🥕|a carrot
+🌽|a piece of sweetcorn
+🍄|a mushroom
+🥚|an egg
+🥞|a pancake
+🍞|a loaf of bread
+🧀|a piece of cheese
+🍅|a tomato
+🍍|a pineapple
+🍇|a bunch of grapes
+🍋|a lemon
+🥑|an avocado
+🥔|a potato
+🍊|an orange
+🍐|a pear
+🍒|a cherry
+🍫|a chocolate bar
+🍭|a lollipop
+🍿|a bag of popcorn
+🥐|a croissant
+🍝|a bowl of spaghetti
+🚗|a car
+🚌|a bus
+🚲|a bicycle
+🚂|a train
+🚀|a rocket
+🚁|a helicopter
+⛵|a sailing boat
+🏠|a house
+🏰|a castle
+🎈|a balloon
+🎁|a present
+🎸|a guitar
+🎺|a trumpet
+📚|a pile of books
+✏️|a pencil
+👟|a trainer
+👑|a crown
+🎩|a top hat
+☔|an umbrella
+🌵|a cactus
+🌳|a tree
+🌻|a sunflower
+🌞|the sun
+🌙|the moon
+⭐|a star
+☁️|a cloud
+🌈|a rainbow
+⚽|a football
+🛁|a bath
+📺|a television
+📱|a mobile phone
+⏰|an alarm clock
+🚪|a door
+💡|a light bulb
+🔑|a key
+⚓|an anchor
+🍯|a pot of honey
+🔔|a bell
+🎻|a violin
+🥁|a drum
+🎹|a piano
+🏀|a basketball
+🎾|a tennis ball
+🚜|a tractor
+🚒|a fire engine
+🚕|a taxi
+🚤|a speedboat
+🛴|a scooter
+🌋|a volcano
+🗻|a mountain
+🌍|the Earth
+🛸|a flying saucer
+🎒|a backpack
+👓|a pair of glasses
+👢|a wellington boot
+👒|a sun hat
+📷|a camera
+💻|a laptop
+🎮|a games controller
+🔨|a hammer
+🎨|a paint palette
+📦|a cardboard box
+🛒|a shopping trolley

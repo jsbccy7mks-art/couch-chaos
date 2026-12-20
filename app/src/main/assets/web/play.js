@@ -254,7 +254,7 @@
     cur = { kind: 'draw', step: m.step, submitted: false, strokes: [], colour: 0, size: 1, active: null, clearArmed: false };
     var prompt;
     if (m.big) prompt = '<div class="prompt bigemoji">' + esc(m.txt) + '</div>';
-    else prompt = '<div class="prompt">' + (m.e ? '<span class="em">' + esc(m.e) + '</span>' : '') + esc(m.txt) + '<button class="say" id="say">🔊</button></div>';
+    else prompt = '<div class="prompt">' + (m.e ? '<span class="em">' + esc(m.e) + '</span>' : '') + esc(m.txt) + (m.skip ? '<button class="skip" id="skip">🔄 Skip</button>' : '') + '<button class="say" id="say">🔊</button></div>';
     var cols = '';
     CC.PEN.forEach(function (c, i) {
       if (i !== CC.RUBBER) cols += '<button data-c="' + i + '" style="background:' + c + '"></button>';
@@ -275,6 +275,22 @@
     startTimer(m.left || m.secs);
     var say = byId('say');
     if (say) say.onclick = function () { speak(m.txt); };
+    // One skip per game: swaps the idea for a new one (the TV sends a fresh drawing screen back).
+    var skipBtn = byId('skip');
+    if (skipBtn) {
+      var skipArmed = false;
+      skipBtn.onclick = function () {
+        if (cur.submitted) return;
+        if (cur.strokes.length && !skipArmed) {
+          skipArmed = true;
+          skipBtn.textContent = 'Sure?';
+          setTimeout(function () { skipArmed = false; skipBtn.textContent = '🔄 Skip'; }, 2200);
+          return;
+        }
+        skipBtn.disabled = true;
+        if (!send({ t: 'skip', step: cur.step })) skipBtn.disabled = false;
+      };
+    }
 
     function markTools() {
       var c = $v.querySelectorAll('[data-c]');

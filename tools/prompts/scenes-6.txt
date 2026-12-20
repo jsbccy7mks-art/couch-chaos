@@ -1,0 +1,117 @@
+# --- Jobs and helpers
+👷🏠|A builder with a hard hat and a hammer
+👷🐘|An elephant working on a building site
+👷🐻|A bear on a building site
+👷🚜|A builder driving a digger
+🚒🐱|A firefighter rescuing a cat from a tree
+🚒🐶|A firefighter and a dog
+🚒🏠|A fire engine at a house
+🚒🐻|A bear driving a fire engine
+👮🚓|A police officer in a police car
+👮🐕|A police dog with a badge
+👮🚦|A police officer directing traffic
+🧑‍🍳 → skip
+🍳🎩|A chef with a tall hat
+🍳🐁 → skip
+🍳🐭|A mouse in a chef's hat
+🍳🐙|An octopus chef cooking eight dishes
+🍳🐻|A bear chef making pancakes
+🍕👨 → skip
+🍕🧑 → skip
+🥖🐭|A baker with a giant loaf of bread
+🍞🐻|A bear baking bread
+🍰🐘|A baker making an enormous cake
+🥛🐮|A cow delivering milk
+🥛🐱|A milkman and a cat
+📬🐻|A bear delivering the post
+📬🐘|An elephant delivering letters
+📦🐢|A tortoise delivering parcels
+📦🐒|A monkey carrying a parcel
+🚚🐘|An elephant in a delivery truck
+🚚🐻|A bear driving a lorry
+🚜🐮|A farmer on a tractor
+🚜🐑|A tractor with a sheep on top
+🌾🐓|A farmer feeding the chickens
+🌾🐷|A farmer and a pig
+👩‍⚕️ → skip
+🩺🐻|A bear listening to a heartbeat
+🩺🐶|A vet checking a puppy
+🩺🐱|A vet looking after a kitten
+💉 → skip
+🏥🐻 → skip
+🔬🐘|A scientist with an elephant
+🔬🐙|A scientist with an octopus
+🔭👨 → skip
+🔭🐱|A cat astronomer
+🧑‍🚀 → skip
+🚀🐻|An astronaut bear
+🚀🐶|An astronaut dog
+🚀🐘|An elephant astronaut
+🎓🐘|An elephant in a graduation hat
+🎓🐻|A bear getting a certificate
+🎓🐸|A frog in a graduation hat
+🏫👩 → skip
+📚🐒|A librarian monkey
+📚🦉|An owl librarian
+📖🐻|A bear reading a story to cubs
+🎤🐸|A frog singing on stage
+🎤🐱|A cat as a pop star
+🎤🐶|A dog singing a song
+🎬🐱|A cat film star
+🎬🐻|A bear as a film director
+📷🐘|An elephant with a camera
+📷🐙|An octopus photographer
+🎭🐻|A bear acting in a play
+🎭🐱|A cat in a school play
+🎨🐧|A penguin painting a picture
+🎨🐻|A bear painting a landscape
+🎨🐱|A cat painting with her paws
+🗿 → skip
+🎹🐱|A cat playing the piano
+🎹🐘|An elephant at the piano
+🎹🐶|A dog playing the piano
+🎹🐻|A bear playing the keys
+🎸🐶|A dog rocking out on guitar
+🎸🐻|A bear in a rock band
+🎸🐸|A frog playing guitar
+🎸🐷|A pig with a guitar
+🎸🐭|A mouse with a giant guitar
+🥁🐼|A panda playing the drums
+🥁🐶|A dog drumming
+🥁🐘|An elephant playing the drums
+🥁🐻|A bear banging on a drum
+🥁🐸|A frog on a drum
+🎺🐘|An elephant blowing a trumpet
+🎺🐻|A bear playing the trumpet
+🎻🐕 → skip
+🎻🐭|A mouse playing a violin
+🎻🦊|A fox playing the violin
+🎻🐱|A cat playing the violin
+🎷🐱|A cat playing the saxophone
+🎷🐻|A bear playing the saxophone
+🎼🐦|Birds sitting on musical notes
+🎶🐸|A choir of frogs
+🎶🐦|A choir of birds
+🎶🐱|Cats singing at night
+🎶🐶|Dogs singing along
+🎶🐷|A pig singing in the bath
+🎶🐔|A chicken singing at sunrise
+🎤🐻|A bear at a karaoke
+🪕 → skip
+🎵🐘|An elephant humming a tune
+🎵🐢|A tortoise listening to music
+🎧🐶|A dog in headphones
+🎧🐱|A cat wearing headphones
+🎧🐵|A monkey in headphones
+🎧🐻|A bear listening to music
+🎧🐸|A frog with headphones
+📻🐱|A cat listening to the radio
+📻🐶|A dog and a radio
+📻🐻|A bear tuning a radio
+🏆🐶|A dog with a gold medal
+🏆🐻|A bear holding a trophy
+🏆🐱|A cat on a podium
+🥇🐸|A frog with a gold medal
+🏅🐢|A tortoise with a medal
+🏅🐘|An elephant with a medal
+🏅🐒|A monkey with a medal

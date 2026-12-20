@@ -1,0 +1,147 @@
+# --- Vehicles, travel, silly inventions and silly feelings
+🚗🐶|A dog driving a car
+🚗🐘|An elephant in a tiny car
+🚗🐻|A bear in a sports car
+🚗🐱|A cat in the driving seat
+🚗🐷|A pig behind a steering wheel
+🚗🐸|A frog in a convertible
+🚗🐮|A cow driving a car
+🚗🐧|A penguin driving a taxi
+🚗🐒|A monkey driving a racing car
+🚕🐻|A bear in a taxi
+🚕🐘|A taxi with an elephant in the back
+🚕🐒|A monkey taxi driver
+🚌🐒|A monkey driving a bus
+🚌🐻|A bear on a school bus
+🚌🐷|A pig on a bus
+🚌🐘|An elephant on a double-decker bus
+🚌🐶|A dog on a bus looking out of the window
+🚌🐸|A frog on a bus
+🚌🏫|A school bus on a country road
+🚂🐻|A bear driving a train
+🚂🐘|An elephant on a train
+🚂🐶|A dog on a train
+🚂🐶|A dog with his head out of a train window
+🚂🌳|A steam train in the countryside
+🚂🐱|A cat looking out of a train window
+🚂🐰|A rabbit with a ticket on a train
+✈️🐻|A bear flying a plane
+✈️🐱|A cat in an aeroplane
+✈️🐘|An elephant in an aeroplane
+✈️🐶|A dog looking out of an aeroplane window
+✈️🐷|A pig with a pilot's hat
+✈️🐄|A cow in an aeroplane seat
+✈️🐧|A penguin flying an aeroplane
+✈️🐸|A frog flying an aeroplane
+✈️🐼|A panda on a plane
+🚁🐻|A bear flying a helicopter
+🚁🐶|A dog in a helicopter
+🚁🐱|A cat flying a helicopter
+🚁🐸|A frog flying a helicopter
+🚁🐘|An elephant in a helicopter
+🚲🐶|A dog on a bicycle
+🚲🐻|A bear on a tiny bicycle
+🚲🐘|An elephant on a bicycle
+🚲🐸|A frog on a bicycle
+🚲🐱|A cat cycling
+🚲🐭|A mouse cycling uphill
+🚲🐷|A pig on a bicycle
+🚲🐢|A tortoise on a bicycle
+🛴🐶|A dog on a scooter
+🛴🐻|A bear on a scooter
+🛴🐱|A cat on a scooter
+🛴🐘|An elephant on a scooter
+🏍️🐮|A cow on a motorbike
+🏍️🐻|A bear on a motorbike
+🏍️🐶|A dog in a motorbike sidecar
+🏍️🐷|A pig on a motorbike
+⛵🐙|An octopus sailing a boat
+⛵🐘|An elephant on a sailing boat
+⛵🐶|A dog on a boat
+⛵🐱|A cat on a boat
+⛵🐻|A bear in a sailing boat
+⛵🐧|A penguin in a boat
+🚤🐻|A bear water skiing
+🚤🐸|A frog on a speedboat
+🚤🐘|An elephant on a speedboat
+🚢🐘|An elephant on a cruise ship
+🚢🐻|A bear on a big ship
+🚢🐶|A dog on the deck of a ship
+🚢🐧|A penguin on a ship
+🚢🐱|A cat on a ship
+🛳️🐧|A penguin on a cruise
+🚠🐘|An elephant on a cable car
+🚠🐻|A bear on a cable car
+🚠🐱|A cat on a cable car
+🚟🐘|An elephant on a monorail
+🚡🐻|A bear in a cable car over a mountain
+🛩️🐻|A bear in a little plane
+🛩️🐶|A dog in a little plane
+🚀🐘|An elephant in a rocket
+🛸🐶|A dog in a flying saucer
+🛸🐱|A cat in a flying saucer
+🛸🐻|A bear in a flying saucer
+🎈🐘|An elephant in a hot air balloon
+🎈🐻|A bear in a hot air balloon
+🎈🐶|A dog in a hot air balloon
+🎈🐱|A cat in a hot air balloon
+🎈🐷|A pig in a hot air balloon
+🎈🏠|A hot air balloon shaped like a house
+🎈🐸|A frog in a hot air balloon
+🏠🚲|A house with bicycle wheels
+🏠🐢|A house on a tortoise's back
+🏠🐘|A house on an elephant's back
+🏠🦵 → skip
+🏠🚀|A house with a rocket engine
+🏠🎈|A house tied to a hundred balloons
+🏠🌊|A house on the sea
+🚗🏠|A car with a house on the roof
+🚗🍌|A car shaped like a banana
+🚗🍕|A car shaped like a pizza
+🚗🍔|A car shaped like a burger
+🚗🍩|A car shaped like a doughnut
+🚗🍉|A car shaped like a watermelon
+🚗🍤|A car shaped like a prawn
+🚗🐶|A car shaped like a dog
+🚗🐸|A car shaped like a frog
+🚗🥕|A car shaped like a carrot
+🚗🍦|A car shaped like an ice cream
+🚲🌈|A bicycle with rainbow wheels
+🚲🎈|A bicycle held up by balloons
+🚲🍕|A bicycle made of pizza
+🚲🍞|A bicycle made of bread
+🚲🍝|A bicycle made of spaghetti
+🛋️🚗|A sofa with wheels
+🛋️🚀|A sofa with a rocket engine
+🛋️🐙|A sofa with eight legs
+🛁🚗|A bath with wheels
+🛁🚀|A bath with a rocket engine
+🛁⛵|A bath that sails like a boat
+🛁🐘|A bath big enough for an elephant
+🛏️🚀|A bed that flies like a rocket
+🛏️🚗|A bed with wheels
+🛏️🌊|A bed floating on the sea
+🛏️☁️|A bed on a cloud
+🛏️🐘|A very big bed for an elephant
+🛏️🐭|A very small bed for a mouse
+👟🚀|A trainer with a rocket on it
+👟🐘|A very big trainer for an elephant
+👟🐭|A tiny trainer for a mouse
+👟🏠|A house made from a trainer
+👢🏠|A house in a wellington boot
+☔🏠|A house as an umbrella
+☔🚀|An umbrella as a rocket
+☔🐱|A cat sheltering under an umbrella
+☔🐶|A dog holding an umbrella
+☔🐘|An elephant holding an umbrella
+☔🐧|A penguin with an umbrella
+🍌🐸|A frog hiding under a banana skin
+🍌🐘|An elephant slipping on a banana
+🍌🐻|A bear slipping on a banana
+🍌🚗|A banana in a car
+🍌🏠|A banana house
+🍌🎸|A banana playing the guitar
+🍌🎩|A banana in a top hat
+🍌🐶|A dog holding a banana
+🍌🐱|A cat with a banana
+🍌🐧|A penguin eating a banana

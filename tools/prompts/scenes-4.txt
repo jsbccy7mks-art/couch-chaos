@@ -1,0 +1,154 @@
+# --- Sports, weather, nature
+⚽🐢|A tortoise scoring a goal
+⚽🐘|An elephant in goal
+⚽🐙|An octopus playing in goal
+⚽🐶|A dog dribbling a football
+⚽🦆|A duck taking a penalty
+⚽🐻|A bear kicking a football into the sky
+🥅🐸|A frog in a football net
+🏀🐻|A bear slam dunking a basketball
+🏀🦒|A giraffe playing basketball
+🏀🐘|An elephant who can't get through the hoop
+🎾🐸|A frog playing tennis
+🎾🐶|A dog chasing a tennis ball
+🏓🐼|A panda playing table tennis
+🏏🐒|A monkey hitting a six at cricket
+🏉🐘|An elephant playing rugby
+🏈🐻|A bear throwing a ball
+🏐🐧|A penguin playing volleyball
+⛳🐘|An elephant playing golf
+⛳🐧|A penguin on a golf course
+🎳🐧|A penguin bowling
+🏊🐧|A penguin swimming lengths
+🏃🐢|A tortoise winning a race
+🏃🐇|A hare asleep during a race
+🏁🐌|A snail crossing the finish line
+🏁🚗|A racing car crossing the line
+🥇🐘|An elephant on a winner's podium
+🏆🐸|A frog holding a trophy
+🥊🐻 → skip
+🤸🐒|A monkey doing a cartwheel
+🤹🐙|An octopus juggling
+🤹🐻|A bear juggling balls
+🚴🐘|An elephant riding a bicycle
+🚴🐶|A dog riding a bike with a basket
+🏋️🐭|A mouse lifting a heavy weight
+🏋️🐶|A dog lifting a dumbbell
+🧘🐼|A panda doing yoga
+🧘🐸|A frog meditating on a lily pad
+🛹🐶|A dog on a skateboard
+🛼 → skip
+⛸️🐻|A bear ice skating
+⛸️🐧|A penguin ice skating
+🎿🐒|A monkey skiing
+🏇🐶|A dog riding a horse
+🏄🐻|A bear surfing
+🏊🐢|A tortoise swimming
+🎯🐘|An elephant throwing darts
+🏹🐻 → skip
+🎪🐘|An elephant balancing on a ball
+🎪🐻|A bear riding a tiny bicycle in the circus
+🎪🐒|A monkey on a trapeze
+🎪🐧|A penguin in the circus
+🤡🚗|A clown getting out of a tiny car
+🤡🎈|A clown holding lots of balloons
+🌧️🐸|A frog loving the rain
+☔🐧|A penguin with an umbrella
+🌧️🐱|A cat hating the rain
+⛈️🐶|A dog hiding from the thunder
+🌩️ → skip
+🌈🐘|An elephant at the end of a rainbow
+🌈🦄|A unicorn sliding down a rainbow
+🌈🐑|A sheep on a rainbow
+🌈🐸|A frog hopping across a rainbow
+☀️🐻|A bear in sunglasses in the sun
+🌞🐶|A dog sunbathing
+🌞🐸|A frog on a lily pad in the sun
+🌞🏖️|The sun wearing sunglasses
+🌞🐢|A tortoise basking in the sun
+🌤️ → skip
+☁️🐘|An elephant floating on a cloud
+☁️🐑|A sheep that looks like a cloud
+☁️🐟|A fish swimming in the clouds
+💨🐶|A dog with his ears blowing in the wind
+💨🐷|A pig flying away in the wind
+🌬️🎩 → skip
+🌪️🐄 → skip
+❄️⛄|A snowman in a snowstorm
+🌨️🐧|A penguin in a snowstorm
+🌊🏠|A house on a giant wave
+🏝️🐒|A monkey on a desert island
+🏝️🐻|A bear stuck on a tiny island
+🏝️🌴|A palm tree on a tiny island
+🌴🐒|A monkey swinging in a palm tree
+🌴🥥|A coconut falling from a palm tree
+🌳🐻|A bear scratching his back on a tree
+🌲🐿️|A squirrel in a pine tree
+🌲🦌|A deer in a forest
+🌲🦉|An owl in a tree at night
+🍂🐿️|A squirrel in a pile of autumn leaves
+🍁🐻|A bear jumping in a pile of leaves
+🍂🐶|A dog running through autumn leaves
+🌳🍂|A tree dropping all its leaves
+🌸🐝|A bee on a flower
+🌼🐛|A caterpillar on a daisy
+🌺🐒|A monkey with a flower behind his ear
+🌻🐦|A bird on a sunflower
+🌵🐍|A snake wrapped around a cactus
+🌵🐪|A camel in the desert
+🌵🐎|A cowboy on a horse in the desert
+🏜️🐪|A camel with two humps
+🌋🐉|A dragon sleeping in a volcano
+🌋🐭|A mouse next to a big volcano
+🗻🐒|A monkey climbing a mountain
+🏔️🐐|A goat on a mountain top
+🏔️🐻|A bear at the top of a mountain
+🗻🌞|The sun rising behind a mountain
+🌅🏖️|The sun setting over the sea
+🌄🐘|An elephant watching the sunrise
+🌌🐺|A wolf howling at the moon
+🌙🐱|A cat sitting on the moon
+🌙🐮|A cow jumping over the moon
+🌙🐸|A frog on the moon
+🌙🏠|A house on the moon
+🌠🐱|A cat making a wish on a shooting star
+⭐🐘|An elephant counting the stars
+⭐🐻|A bear catching a star in a jar
+🔭🐒|A monkey looking at the stars
+🌍🐘|An elephant holding up the Earth
+🌍🐢|A tortoise carrying the world on its back
+🌎🐧|A penguin on a globe
+🌊🐋|A whale spouting water
+🌊🐬|A dolphin jumping through a hoop
+🐳🏠|A whale in a house
+🐙🏠|An octopus in a bathroom
+🐠🛁|A goldfish in a bath
+🐠🏰|A fish living in a castle
+🐟🚲|A fish riding a bicycle
+🐟🎩|A fish wearing a hat
+🐡🎈|A pufferfish blowing up like a balloon
+🦈🎂|A shark at a birthday party
+🦈🏊|A shark in a swimming pool
+🦀🏖️|A crab on the beach
+🦀🎹|A crab playing the piano
+🦞🍽️ → skip
+🦑🎻|A squid playing the violin
+🐚🌊|A shell on the seashore
+⚓🐙|An octopus holding an anchor
+🐢🌊|A turtle swimming in the sea
+🐊🛁|A crocodile in a bubble bath
+🐊🦷 → skip
+🐸🌧️|A frog sitting in the rain
+🐸💧 → skip
+🦆🌧️|A duck splashing in a puddle
+🦆🎩|A duck wearing a top hat
+🦆🚤|A duck driving a speedboat
+🦢 → skip
+🦉🌙|An owl sitting on the moon
+🦅🏔️|An eagle flying over a mountain
+🐦🏠|A bird's nest in a hat
+🐦🚿|A bird having a bath in a puddle
+🐧🍦|A penguin eating an ice cream
+🐧🧊|A penguin on an iceberg
+🐧🎩|A penguin in a bow tie
+🐧🚀|A penguin in a spacesuit

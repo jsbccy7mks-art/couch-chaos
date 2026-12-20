@@ -1,0 +1,162 @@
+# --- Space, robots, fantasy and fairy tales
+👽🛒|An alien doing the weekly shop
+👽🍕|An alien eating pizza
+👽🐶|An alien walking a dog
+👽🚗|An alien who has lost his flying saucer
+👽🛁|An alien in a bubble bath
+👽🏠|An alien's house on the moon
+👽🎸|An alien playing a guitar
+👽🐱|An alien stroking a cat
+🛸🐄|A flying saucer lifting up a cow
+🛸🏠|A flying saucer parked on a house
+🛸🌳|A flying saucer stuck in a tree
+🚀🌙|A rocket landing on the moon
+🚀🐶|A dog landing on the moon
+🚀🐱|A cat in a rocket
+🚀🐸|A frog in a spaceship
+🚀🐙|An octopus in a spacesuit
+🚀🐻|A bear floating in space
+🚀🍕|A pizza delivered by rocket
+🚀🏠|A house with a rocket on top
+🌍🚀|A rocket zooming away from the Earth
+🪐🐘|An elephant sitting on a ringed planet
+🪐🐱|A cat curled up on a planet
+🌌👽|An alien watching the stars
+🌟🐱|A cat on a shooting star
+☄️🐶|A dog chasing a comet
+🛰️🐘|An elephant in a satellite
+🛰️🐭|A mouse on a satellite
+🌞🚀|A rocket flying past the sun
+🤖🍳|A robot cooking breakfast
+🤖🏠|A robot tidying the living room
+🤖🐶|A robot with a robot dog
+🤖🎸|A robot playing the guitar
+🤖🎂|A robot with a birthday cake
+🤖🛁|A robot having a bubble bath
+🤖🚲|A robot riding a bicycle
+🤖🌻|A robot watering the flowers
+🤖🎨|A robot painting a picture
+🤖🍕|A robot eating pizza
+🤖📚|A robot reading a book
+🤖🐱|A robot stroking a cat
+🤖💃|A robot dancing
+🤖🏫|A robot in a classroom
+🤖🚿|A robot caught in the rain
+🤖🐧|A robot and a penguin
+🤖🛒|A robot pushing a shopping trolley
+🤖⚽|A robot playing football
+🤖🎤|A robot singing on a stage
+🤖🧁 → skip
+🦾 → skip
+🏰🐉|A dragon guarding a castle
+🏰🧙|A wizard in a tall castle
+🏰🌙|A castle floating in the clouds
+🏰👸|A princess waving from a castle window
+🏰🤴|A prince climbing up a castle tower
+🏰🐸|A frog prince in front of a castle
+🏰🌈|A castle at the end of a rainbow
+🏰🐻|A bear living in a castle
+🏰🐭|A mouse's castle
+🏰🚪|A castle with a tiny front door
+🐉🍰|A dragon eating a birthday cake
+🐉🌋|A dragon asleep on a volcano
+🐉🍳|A dragon toasting marshmallows
+🐉🐸|A dragon and a frog
+🐉🎂|A dragon blowing out birthday candles
+🐉🚲|A dragon on a bicycle
+🐉🎈|A dragon holding a balloon
+🐉🛁|A dragon in a bubble bath
+🐉🐱|A dragon with a kitten on his nose
+🐉🎩|A dragon wearing a top hat
+🐉🧙|A dragon and a wizard
+🐉🍦|A dragon eating an ice cream
+🐉🎸|A dragon playing the guitar
+🐉🌳|A dragon curled around a tree
+🐉⛄|A dragon melting a snowman
+🐉🏰|A dragon sitting on a castle
+🐉🏠|A dragon who lives in a cave
+🦄🍕|A unicorn eating pizza
+🦄🌈|A unicorn on a rainbow
+🦄🏠|A unicorn in a stable
+🦄🎂|A unicorn at a birthday party
+🦄🍦|A unicorn with an ice cream cone horn
+🦄🎠|A unicorn on a merry-go-round
+🦄🛁|A unicorn in a bubble bath
+🦄🚲|A unicorn riding a bicycle
+🦄🌙|A unicorn jumping over the moon
+🦄🌻|A unicorn in a field of flowers
+🧚🌷|A fairy sitting on a tulip
+🧚🍄|A fairy living in a mushroom
+🧚🐝|A fairy riding on a bee
+🧚🏠|A fairy's tiny house
+🧚🎂|A fairy making a birthday cake
+🧚🌙|A fairy dancing in the moonlight
+🧚🦋|A fairy with butterfly wings
+🧙🐸|A wizard turning a prince into a frog
+🧙🌟|A wizard with a magic wand
+🧙🐀 → skip
+🧙🎩|A wizard with a very tall hat
+🧙📚|A wizard reading a spell book
+🧙🧪|A wizard stirring a cauldron
+🧙🐉|A wizard riding a dragon
+🧙🏰|A wizard's tower
+🧜🌊|A mermaid sitting on a rock
+🧜🐠|A mermaid with goldfish
+🧜🐬|A mermaid riding a dolphin
+🧜🐙|A mermaid and an octopus
+🧜🏰|A mermaid's castle under the sea
+👑🐸|A frog with a golden crown
+👸🐉|A princess riding a dragon
+👸🐸|A princess kissing a frog
+👸🚲|A princess on a bicycle
+👸⚽|A princess playing football
+👸🛁|A princess in a bubble bath
+👸🍕|A princess eating pizza
+👸🏰|A princess on a throne
+👸🎸|A princess playing the guitar
+🤴🐴|A prince on a white horse
+🤴🐉|A prince riding a dragon
+🤴🍳|A prince cooking pancakes
+🤴🍕|A prince eating pizza
+🏴‍☠️ → skip
+⚓🦜 → skip
+🗺️🐒|A monkey following a treasure map
+💎🐭|A mouse with a sparkling jewel
+💰🐻 → skip
+👑🐱|A cat wearing a crown
+🗝️🐰|A rabbit with a golden key
+🐴🏰|A horse in front of a castle
+🐴🌈|A horse galloping under a rainbow
+🐴🚗|A horse driving a car
+🐴🎩|A horse in a top hat
+🐴🍎|A horse eating an apple
+🐴🌾|A horse in a field
+🐺🌙|A wolf howling at the moon
+🐺🐷|A wolf blowing down a house of straw
+🐷🏠|Three little pigs and their houses
+🐻🍯|Goldilocks and three bears
+🐻🏠|Three bears in a cottage
+🐻🥣 → skip
+🐺👵|A wolf dressed up as a grandma
+👧🐺|A girl in a red hood meeting a wolf
+🌳🫐 → skip
+🐸👑|A frog turning into a prince
+🐲 → skip
+🐉🍖 → skip
+🧞🍯 → skip
+🧞💡|A genie coming out of a lamp
+🧞🌙|A genie on a flying carpet
+🧞🎁|A genie granting three wishes
+🧞🏠|A genie in a bottle
+🏴 → skip
+🦸 → skip
+🦹 → skip
+👑🏰|A king in a castle
+👑🍰|A king eating a giant cake
+👑🛁|A king in a bubble bath
+👑🚀|A king flying a rocket
+👑🐸|A king with a frog on his head
+👑🐻|A bear king
+👑🐶|A dog king
+💂🐻|A royal guard with a bear on his head
+💂🐱|A royal guard with a cat on his hat
