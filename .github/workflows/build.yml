@@ -1,12 +1,14 @@
 name: Build APK
 
-# Every push to main: check the game server, build the APK and publish it as a release.
-# Install on the TV with Downloader using the link that never changes:
+# Every push to main (that changes the app) is tested and built. If the permanent signing key is set up
+# (see README), the build is published as a release, and TVs that already have the app offer it as an update.
+# Install the first time with Downloader, using the link that never changes:
 #   https://github.com/<you>/<repo>/releases/latest/download/CouchChaos.apk
 
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'tests/**', 'tools/**', 'dev/**']
   workflow_dispatch:
 
 permissions:
@@ -15,8 +17,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      CC_KEYSTORE_BASE64: ${{ secrets.CC_KEYSTORE_BASE64 }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -29,10 +30,12 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Check the game server (compile it, start it, run the hub tests)
+      - name: Check the game server and the update code
         run: |
-          mkdir -p /tmp/ccdev
+          mkdir -p /tmp/ccdev /tmp/ut
           javac -d /tmp/ccdev app/src/main/java/com/couchchaos/tv/GameServer.java dev/DevMain.java
+          javac -d /tmp/ut app/src/main/java/com/couchchaos/tv/MiniJson.java app/src/main/java/com/couchchaos/tv/UpdateCheck.java dev/UpdateTest.java
+          java -cp /tmp/ut com.couchchaos.tv.UpdateTest
           java -cp /tmp/ccdev DevMain app/src/main/assets/web 8080 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/info >/dev/null && break; sleep 1; done
           curl -sf http://127.0.0.1:8080/info
@@ -45,16 +48,26 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up signing key (if you added one)
+      # Secrets pasted on a phone can pick up invisible characters, so keep only the characters
+      # the key and password can actually contain.
+      - name: Restore signing key
+        env:
+          KEY_B64: ${{ secrets.COUCHCHAOS_KEYSTORE_B64 }}
+          KEY_PASSWORD: ${{ secrets.COUCHCHAOS_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$CC_KEYSTORE_BASE64" ]; then
-            echo "$CC_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/couchchaos.jks"
-            echo "CC_KEYSTORE=$RUNNER_TEMP/couchchaos.jks" >> "$GITHUB_ENV"
-            echo "CC_KEYSTORE_PASSWORD=${{ secrets.CC_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
-            echo "CC_KEY_ALIAS=${{ secrets.CC_KEY_ALIAS }}" >> "$GITHUB_ENV"
-            echo "CC_KEY_PASSWORD=${{ secrets.CC_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          if [ -n "$KEY_B64" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf "%s" "$KEY_B64" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$RUNNER_TEMP/couchchaos.keystore"
+            CLEAN_PASSWORD=$(printf "%s" "$KEY_PASSWORD" | tr -cd 'A-Za-z0-9')
+            echo "::add-mask::$CLEAN_PASSWORD"
+            {
+              echo "CC_KEYSTORE=$RUNNER_TEMP/couchchaos.keystore"
+              echo "CC_KEYSTORE_PASSWORD=$CLEAN_PASSWORD"
+              echo "CC_KEY_ALIAS=couchchaos"
+              echo "CC_KEY_PASSWORD=$CLEAN_PASSWORD"
+              echo "SIGNED=yes"
+            } >> "$GITHUB_ENV"
           else
-            echo "No signing key set: building with the temporary debug key (see README, 'Updating without uninstalling')."
+            echo "::warning::No signing key yet, so no release is published. See the README."
           fi
 
       - name: Build the APK
@@ -84,10 +97,13 @@ jobs:
           name: CouchChaos-apk
           path: CouchChaos.apk
 
+      # Only builds signed with the permanent key become releases, so an installed copy can always be updated.
       - name: Publish release
+        if: env.SIGNED == 'yes'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Couch Chaos 1.0.${{ github.run_number }}
+          body: Built from commit ${{ github.sha }}.
           files: CouchChaos.apk
           make_latest: true

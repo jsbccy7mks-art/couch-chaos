@@ -464,7 +464,7 @@
   function viewRev(m) {
     cleanup();
     cur = { kind: 'rev' };
-    show('<div class="wait"><div class="e">📺</div><div class="m">Watch the TV!</div><div class="s">Chain ' + m.chain + ' of ' + m.of + '</div></div>' +
+    show('<div class="wait"><div class="e">📺</div><div class="m">Watch the TV!</div><div class="s">Drawing ' + m.chain + ' of ' + m.of + '</div></div>' +
       '<button class="big yellow" id="next">Next ▶</button>');
     byId('next').onclick = function () { send({ t: 'next', at: m.at }); };
   }
@@ -476,7 +476,7 @@
     m.opts.forEach(function (o) {
       h += '<button data-i="' + o.i + '"><span class="no">' + (o.i + 1) + '</span><span class="tx">' + esc(o.a) + ' ' + esc(o.l) + '</span></button>';
     });
-    show('<div class="vt">🗳️ Which chain was the funniest?</div><div class="opts" id="opts">' + h + '</div>');
+    show('<div class="vt">🗳️ Which one was the funniest?</div><div class="opts" id="opts">' + h + '</div>');
     byId('opts').onclick = function (e) {
       var t = e.target;
       while (t && t.tagName !== 'BUTTON' && t !== this) t = t.parentNode;

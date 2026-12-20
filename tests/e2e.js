@@ -101,7 +101,7 @@ async function doodleFlow(browser) {
   ok(true, 'game starts from the menu using the remote keys');
 
   const S = (await peek(tv)).doodle.S;
-  ok(S === 4, 'three players get a 4 step game (was ' + S + ')');
+  ok(S === 2, 'a game is always one drawing step and one guessing step (S=' + S + ')');
 
   for (let step = 0; step < S; step++) {
     const kind = step % 2 === 0 ? 'draw' : 'text';
@@ -141,9 +141,9 @@ async function doodleFlow(browser) {
   let presses = 0;
   let sawRude = false;
   while ((await peek(tv)).scene === 'dReveal' && presses < 40) {
-    if (presses === 1 || presses === 4) await sleep(1200);
-    if (presses === 1) await tv.screenshot({ path: SHOTS + '/tv-reveal-draw.png' });
-    if (presses === 2 || presses === 4) await tv.screenshot({ path: SHOTS + '/tv-reveal-' + presses + '.png' });
+    if (presses === 0 || presses === 1 || presses === 4) await sleep(1200);
+    if (presses === 0) await tv.screenshot({ path: SHOTS + '/tv-reveal-draw.png' });
+    if (presses === 1 || presses === 2 || presses === 4) await tv.screenshot({ path: SHOTS + '/tv-reveal-' + presses + '.png' });
     const txt = await tv.locator('#app').innerText();
     if (txt.includes('🙈')) sawRude = true;
     if (presses === 3) {
@@ -161,6 +161,7 @@ async function doodleFlow(browser) {
     await sleep(120);
   }
   ok((await peek(tv)).scene === 'dVote', 'reveal ends in the vote (after ' + presses + ' presses)');
+  ok(presses === 9, 'reveal shows drawing, guess and secret idea for each of the 3 drawings (' + presses + ' presses, expected 9)');
   ok(sawRude, 'rude word was replaced with a monkey on the TV');
   // last chain screen has the summary line
   await tv.screenshot({ path: SHOTS + '/tv-vote.png' });
@@ -171,7 +172,7 @@ async function doodleFlow(browser) {
   await sleep(500);
   await tv.screenshot({ path: SHOTS + '/tv-result.png' });
   const resTxt = await tv.locator('#app').innerText();
-  ok(/Favourite chain|tie/.test(resTxt), 'result screen shows a favourite chain');
+  ok(/Funniest one|tie/.test(resTxt), 'result screen shows the funniest one');
 
   // back to menu using the buttons
   await key(tv, 'right');
@@ -250,7 +251,7 @@ async function timeoutFlow(browser) {
   await key(tv, 'down');
   await key(tv, 'ok');
   await until(async () => (await peek(tv)).scene === 'dRun', 'run');
-  for (let step = 0; step < 4; step++) {
+  for (let step = 0; step < 2; step++) {
     await until(async () => { const d = (await peek(tv)).doodle; return d && d.step === step && d.phase === 'run'; }, 'step ' + step, 20000);
     const kind = step % 2 === 0 ? 'draw' : 'text';
     await phones[0].waitForSelector(kind === 'draw' ? '#cv.board' : '.peek #cv');

@@ -5,8 +5,9 @@ plays on their own phone, iPad or tablet by scanning a QR code. Nothing to insta
 
 **Games**
 
-- **Telephone Doodle**: a silly prompt gets drawn, passed on, guessed, drawn again and guessed again. The TV
-  then replays each chain and everyone votes for their favourite. No scores.
+- **Telephone Doodle**: everybody secretly gets a silly prompt and draws it. Then each player sees only the
+  drawing of the person before them and guesses what it is. The TV reveals the drawing, the guess, and the
+  secret idea, one by one, and everyone votes for the funniest. No scores.
 - **Act It Out**: the actor's phone shows a secret word, everybody else shouts guesses. Words match each
   player's level (little ones, big kids, grown-ups). No points.
 
@@ -15,7 +16,10 @@ which has picture guesses and a read-aloud button.
 
 ## Installing on the TV
 
-1. Push to `main`. GitHub Actions builds the APK and publishes it as a release (Actions tab, then Releases).
+The very first time (and only then), install by hand:
+
+1. Push to `main`. GitHub Actions builds the APK and, once the signing key is set up (below), publishes it as
+   a release (Actions tab, then Releases).
 2. On the TV, open **Downloader** and enter
    `https://github.com/<your-user>/<this-repo>/releases/latest/download/CouchChaos.apk`
 3. Install, open **Couch Chaos**. A QR code and a web address appear on the TV menu. Phones scan the QR code
@@ -23,18 +27,31 @@ which has picture guesses and a read-aloud button.
 
 The TV and the phones must be on the same Wi-Fi/network.
 
-### Updating without uninstalling
+### Updating from inside the app
 
-Android only installs an update over an app if both are signed with the same key. Without a key of your own
-the build uses a temporary debug key that changes between builds, so you would have to uninstall first.
-To fix that once and for all:
+After that, the app updates itself. When a newer release exists, the menu shows **Update available** in
+green (the version label at the top right). Press UP on the remote, then OK, then **Update now**. The app
+downloads it, hands it to Android's installer (choose **Install**), and opens again. Phones rejoin by
+themselves. The first time, Android asks you to allow installs from Couch Chaos; switch that on, press BACK,
+then choose Install. The version label is also a **Check for updates** button.
 
-```
-tools/make-keystore.sh --set     # needs the GitHub CLI (gh) logged in; or run it without --set
-```
+### The signing key (one time)
 
-It creates `couchchaos-release.jks` (keep that file safe, never commit it) and stores the four signing
-secrets in the repository. Every later build is then signed with the same key.
+Android only installs an update over an app that was signed with the same key, so every build has to use one
+permanent key. Builds without it are never published as releases, so the app can never offer an update that
+would fail.
+
+1. Run `tools/make-keystore.sh` once (needs Java's `keytool`). It makes `couchchaos.keystore` and two small
+   text files. Keep all three safe and never commit them (they are git-ignored). If the key is ever lost,
+   everybody has to uninstall and reinstall the app once.
+2. On GitHub, open the repository, Settings, Secrets and variables, Actions, and add two repository secrets:
+   `COUCHCHAOS_KEYSTORE_B64` (the contents of `COUCHCHAOS_KEYSTORE_B64.txt`) and
+   `COUCHCHAOS_KEYSTORE_PASSWORD` (the contents of `COUCHCHAOS_KEYSTORE_PASSWORD.txt`).
+   With the GitHub CLI logged in, `tools/make-keystore.sh --set` does this for you.
+3. Push to `main` (or run the workflow by hand). The build is signed and published as the next release.
+
+Release numbers come from the workflow run: release `v1.0.N` has Android version code `N`, which is how the
+app knows a newer one exists.
 
 ## How it works
 
@@ -57,6 +74,9 @@ secrets in the repository. Every later build is then signed with the same key.
   live in one place.
 - `MainActivity.java` starts the server, shows the TV page in a WebView, keeps the screen on, and passes the
   remote's BACK button to the game first (`window.cc.onBack()`).
+- `Updater.java` (with `UpdateCheck.java` and `MiniJson.java`) checks the GitHub releases for a newer build,
+  downloads `CouchChaos.apk` and hands it to Android's installer. The TV page shows it through a small
+  `window.CCApp` bridge; in a plain browser there is no bridge and no update wording.
 - If the TV page restarts, phones reconnect by themselves. If a phone refreshes, it rejoins as the same player
   and picks up the current step.
 
@@ -81,6 +101,11 @@ node tests/hub.test.js 8080     # the message hub: joins, reconnects, big messag
 node tests/e2e.js all           # full games in a real browser: both games, timeouts
 node tests/e2e2.js all          # 7 players, late joiner, 9th player turned away, refresh, TV restart,
                                 # BACK button, drawing with a finger
+node tests/e2e3.js              # the update screens, against a stand-in for the app's update bridge
+
+javac -d /tmp/ut app/src/main/java/com/couchchaos/tv/MiniJson.java \
+  app/src/main/java/com/couchchaos/tv/UpdateCheck.java dev/UpdateTest.java
+java -cp /tmp/ut com.couchchaos.tv.UpdateTest   # update checking and downloading, against a fake GitHub
 ```
 
 The end-to-end tests use Playwright with Chrome (`PORT=8080` by default).

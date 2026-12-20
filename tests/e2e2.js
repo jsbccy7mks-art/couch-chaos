@@ -69,7 +69,7 @@ async function pilot(page, tag) {
 async function pilotAll(pages) { await Promise.all(pages.map((p, i) => pilot(p, i))); }
 
 async function bigGame(browser) {
-  console.log('--- 7 players, a late joiner, the 8-player limit, and a full 6-step game');
+  console.log('--- 7 players, a late joiner, the 8-player limit, and a full game');
   const tv = await openTv(browser, 0.3);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const phones = [];
@@ -86,7 +86,7 @@ async function bigGame(browser) {
   await key(tv, 'ok'); await key(tv, 'down'); await key(tv, 'ok');
   await until(async () => (await peek(tv)).scene === 'dRun', 'game start');
   const st = (await peek(tv)).doodle;
-  ok(st.N === 7 && st.S === 6, 'seven players get a 6 step game (N=' + st.N + ' S=' + st.S + ')');
+  ok(st.N === 7 && st.S === 2, 'seven players still get one draw step and one guess step (N=' + st.N + ' S=' + st.S + ')');
 
   // late joiner while the game runs
   const late = await openPhone(ctx, 'late', 'late1');
@@ -106,9 +106,9 @@ async function bigGame(browser) {
     else if (sc === 'dReveal') { await key(tv, 'ok'); presses++; await sleep(60); }
     else await sleep(200);
   }
-  ok((await peek(tv)).scene === 'dVote', 'all 6 steps and the reveal complete (' + presses + ' reveal presses)');
-  // 7 chains: each has 1 prompt + 6 items = 7 items -> 6 presses per chain + 6 chain switches + 1 to vote
-  ok(presses === 7 * 6 + 6 + 1, 'reveal shows every item of every chain (' + presses + ' presses, expected ' + (7 * 6 + 7) + ')');
+  ok((await peek(tv)).scene === 'dVote', 'both steps and the reveal complete (' + presses + ' reveal presses)');
+  // 7 drawings, each shown as drawing -> guess -> secret idea = 21 screens, so 21 presses (20 moves + 1 into the vote)
+  ok(presses === 7 * 3, 'reveal shows all three parts of every drawing (' + presses + ' presses, expected 21)');
 
   for (let lap = 0; lap < 40 && (await peek(tv)).scene === 'dVote'; lap++) { await pilotAll(phones); await sleep(150); }
   await until(async () => (await peek(tv)).scene === 'dResult', 'result');

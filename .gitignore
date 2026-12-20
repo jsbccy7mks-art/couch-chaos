@@ -9,3 +9,5 @@ node_modules/
 .idea/
 .DS_Store
 *.b64
+COUCHCHAOS_KEYSTORE*
+*.keystore

@@ -219,6 +219,34 @@
     }
   }
 
+  // ------------------------------------------------------------------ app updates
+  // Only inside the Android app, which offers window.CCApp. In a normal browser there is nothing to update.
+  var APP = (typeof window.CCApp !== 'undefined' && window.CCApp) ? window.CCApp : null;
+  var U = null;      // what the app last said about updates
+  var uRaw = '';
+  function pollUpdate() {
+    if (!APP) return;
+    var raw;
+    try { raw = String(APP.state()); } catch (e) { return; }
+    if (raw === uRaw) return;
+    uRaw = raw;
+    try { U = JSON.parse(raw); } catch (e) { return; }
+    if (scene.name === 'update' || scene.name === 'menu') render();
+  }
+  function appVersion() { return (U && U.cur) ? U.cur : CC.VERSION; }
+  function updateWaiting() {
+    return !!U && (U.s === 'available' || U.s === 'downloading' || U.s === 'ready' || (U.s === 'failed' && !!U.v));
+  }
+  function appDo(name) {
+    if (!APP) return;
+    try { APP[name](); } catch (e) { /* the app will say what went wrong in its state */ }
+    pollUpdate();
+  }
+  function openUpdate() {
+    go('update', { f: 0 });
+    if (!U || U.s === 'idle' || U.s === 'uptodate' || (U.s === 'failed' && !U.v)) appDo('check');
+  }
+
   // ------------------------------------------------------------------ scenes and navigation
   var scene = { name: 'menu', data: {} };
   var scenes = {};
@@ -239,8 +267,8 @@
   var GAMES = [
     {
       id: 'doodle', emoji: '✏️📞', title: 'Telephone Doodle',
-      desc: 'Draw it, pass it on, then watch it go wonderfully wrong.',
-      how: [['✏️', 'Everyone gets a silly idea and draws it'], ['👉', 'Pass it on! The next person guesses what they see'], ['🔁', 'Keep going: draw the guess, guess the drawing'], ['😂', 'Watch the TV to see how it all went wrong']],
+      desc: 'Draw a secret idea. Your neighbour has to guess it. Watch it go wonderfully wrong!',
+      how: [['✏️', 'Everyone gets a silly idea and draws it'], ['👉', 'Pass it on! The next person guesses what they see'], ['😂', 'Watch the TV to see what they thought it was'], ['🗳️', 'Vote for the funniest one']],
       rows: [{ key: 'speed', label: 'Drawing time', opts: ['Relaxed', 'Normal', 'Speedy'] }]
     },
     {
@@ -308,6 +336,11 @@
     if (overlayOpen) { closeOverlay(); return true; }
     if (scene.name === 'menu') return false;
     if (scene.name === 'settings') { go('menu'); return true; }
+    if (scene.name === 'update') {
+      if (U && U.s === 'downloading') appDo('cancel');
+      go('menu');
+      return true;
+    }
     openQuit();
     return true;
   }
@@ -321,7 +354,9 @@
     go('menu');
   }
 
+  var pollN = 0;
   setInterval(function () {
+    if (APP && ++pollN % 2 === 0) pollUpdate();
     var sc = scenes[scene.name];
     if (sc && sc.tick) sc.tick();
     // forget phones that left the menu for a long time
@@ -364,19 +399,29 @@
       var pl = '';
       players.forEach(function (p) { pl += chipHtml(p); });
       var title = players.length === 0 ? 'Scan the code to join' : (players.length + ' of ' + MAXP + ' players' + (ready ? '' : ' · need at least ' + MINP));
-      $app.innerHTML = '<div class="screen menu"><div class="ver">v' + CC.VERSION + '</div>' +
+      var verText = 'v' + appVersion();
+      if (APP) verText += updateWaiting() ? ' · ⬆️ Update available' : ' · Check for updates';
+      var ver = '<div class="ver' + (APP ? ' btnlike' : '') + (menuFocus === -1 ? ' focus' : '') + (updateWaiting() ? ' new' : '') + '" data-i="-1" id="ver">' + verText + '</div>';
+      $app.innerHTML = '<div class="screen menu">' + ver +
         '<div class="menu-left">' + logoHtml() + join + '</div>' +
         '<div class="menu-right"><div class="pick">Pick a game!</div><div class="cards">' + cards + '</div>' +
         '<div class="players-box"><div class="players-title">' + title + '</div><div class="players">' +
         (pl || '<div class="noplayers">Nobody here yet. Grab a phone or tablet!</div>') + '</div></div></div>' +
-        '<div class="hint">◀ ▶ choose a game · <b>OK</b> to pick · <b>BACK</b> to quit</div></div>';
+        '<div class="hint">◀ ▶ choose a game · <b>OK</b> to pick' + (APP ? ' · ▲ updates' : '') + ' · <b>BACK</b> to quit</div></div>';
     },
     key: function (k) {
-      if (k === 'left') { menuFocus = 0; render(); }
+      if (menuFocus === -1) {
+        if (k === 'down') { menuFocus = 0; render(); }
+        else if (k === 'ok') openUpdate();
+        return;
+      }
+      if (k === 'up' && APP) { menuFocus = -1; render(); }
+      else if (k === 'left') { menuFocus = 0; render(); }
       else if (k === 'right') { menuFocus = GAMES.length - 1; render(); }
       else if (k === 'ok') this.click(menuFocus);
     },
     click: function (i) {
+      if (i === -1) { if (APP) { menuFocus = -1; openUpdate(); } return; }
       menuFocus = i;
       if (activePlayers().length < MINP) {
         toast('Need at least ' + MINP + ' players. Scan the code with a phone!');
@@ -386,6 +431,65 @@
         return;
       }
       go('settings', { game: i, f: 0 });
+    }
+  };
+
+  // ------------------------------------------------------------------ UPDATES
+  function updateView() {
+    var u = U || { s: 'idle' };
+    var body = '';
+    var btns = [];
+    if (u.s === 'checking' || u.s === 'idle') {
+      body = '<div class="big">🔎</div><div class="line">Looking for a newer version…</div>';
+      btns = [['Close', 'pink', 'close']];
+    } else if (u.s === 'uptodate') {
+      body = '<div class="big">✅</div><div class="line">You have the newest version</div><div class="sub">Version ' + esc(u.cur) + '</div>';
+      btns = [['Check again', 'green', 'check'], ['Close', 'pink', 'close']];
+    } else if (u.s === 'available') {
+      body = '<div class="big">🎁</div><div class="line">Version ' + esc(u.v) + ' is ready!</div><div class="sub">You have ' + esc(u.cur) + ' · ' + esc(u.mb) + ' MB · your games and players are not affected</div>';
+      btns = [['Update now', 'green', 'update'], ['Not now', 'pink', 'close']];
+    } else if (u.s === 'downloading') {
+      body = '<div class="big">⬇️</div><div class="line">Getting version ' + esc(u.v) + '…</div><div class="pbar"><i style="width:' + (u.pct | 0) + '%"></i></div><div class="sub">' + (u.pct | 0) + '%</div>';
+      btns = [['Cancel', 'pink', 'cancel']];
+    } else if (u.s === 'ready') {
+      if (u.perm) {
+        body = '<div class="big">🔐</div><div class="line">Android needs your OK first</div><div class="sub">In the settings screen that opened, switch on “Allow from this source” for Couch Chaos, press BACK to come back here, then choose Install.</div>';
+        btns = [['Install', 'green', 'install'], ['Close', 'pink', 'close']];
+      } else {
+        body = '<div class="big">📲</div><div class="line">Choose Install when Android asks</div><div class="sub">Couch Chaos will close and open again with version ' + esc(u.v) + '. Phones join again by themselves.</div>';
+        btns = [['Install again', 'green', 'install'], ['Close', 'pink', 'close']];
+      }
+    } else {
+      body = '<div class="big">😕</div><div class="line">Couldn\'t update</div><div class="sub">' + esc(u.msg || 'Something went wrong.') + '</div>';
+      btns = [[u.v ? 'Try again' : 'Check again', 'green', u.v ? 'update' : 'check'], ['Close', 'pink', 'close']];
+    }
+    return { body: body, btns: btns };
+  }
+  scenes.update = {
+    render: function () {
+      var v = updateView();
+      var f = Math.min(scene.data.f || 0, v.btns.length - 1);
+      scene.data.f = f;
+      var b = '';
+      v.btns.forEach(function (x, i) { b += '<div class="btn ' + x[1] + (f === i ? ' focus' : '') + '" data-i="' + i + '">' + x[0] + '</div>'; });
+      $app.innerHTML = '<div class="screen update"><h1>⬆️ Updates</h1><div class="ubox">' + v.body + '</div><div class="buttons">' + b + '</div>' +
+        '<div class="hint">◀ ▶ choose · <b>OK</b> select · <b>BACK</b> menu</div></div>';
+    },
+    key: function (k) {
+      var v = updateView();
+      var n = v.btns.length;
+      var f = scene.data.f || 0;
+      if (k === 'left' || k === 'up') scene.data.f = (f + n - 1) % n;
+      else if (k === 'right' || k === 'down') scene.data.f = (f + 1) % n;
+      else if (k === 'ok') { this.act(v.btns[Math.min(f, n - 1)][2]); return; }
+      render();
+    },
+    click: function (i) { scene.data.f = i; this.key('ok'); },
+    act: function (what) {
+      if (what === 'close') { go('menu'); return; }
+      appDo(what);
+      scene.data.f = 0;
+      render();
     }
   };
 
@@ -450,7 +554,7 @@
     var N = ps.length;
     var prompts = CC.shuffle(CC.PROMPTS).slice(0, N);
     D = {
-      ps: ps, N: N, S: N >= 6 ? 6 : 4, speed: cfg.doodle.speed, step: -1, chains: [], sub: {}, info: {},
+      ps: ps, N: N, S: 2, speed: cfg.doodle.speed, step: -1, chains: [], sub: {}, info: {},
       deadline: 0, phase: 'idle', kind: 'draw', rev: null, votes: {}
     };
     ps.forEach(function (p, i) {
@@ -464,6 +568,7 @@
     doodleNextStep();
   }
 
+  // step 0: everyone draws their own idea. step 1: everyone guesses the drawing of the player before them.
   function chainIndex(pi, step) { return (((pi - step) % D.N) + D.N) % D.N; }
 
   function doodleNextStep() {
@@ -537,7 +642,7 @@
   scenes.dRun = {
     render: function () {
       var draw = D.kind === 'draw';
-      $app.innerHTML = '<div class="screen run"><div class="rnd">ROUND ' + (D.step + 1) + ' OF ' + D.S + '</div>' +
+      $app.innerHTML = '<div class="screen run"><div class="rnd">STEP ' + (D.step + 1) + ' OF ' + D.S + '</div>' +
         '<div class="big">' + (draw ? '🎨 Everyone, draw it!' : '🤔 Everyone, what is it?') + '</div>' +
         '<div class="timer" id="tm">' + Math.max(0, Math.ceil((D.deadline - now()) / 1000)) + '</div>' +
         '<div class="players" id="st"></div><div class="hint">👀 Look at your phone!</div></div>';
@@ -583,6 +688,8 @@
   function sendRevViews() {
     D.ps.forEach(function (p) { sendView(p, { t: 'rev', at: D.rev.ctr, chain: D.rev.c + 1, of: D.N }); });
   }
+  // The TV shows the drawing first, then the guess, and the secret idea last.
+  function revSeq(ch) { return [ch.items[1], ch.items[2], ch.items[0]]; }
   function onNextRequest(p, m) {
     if (D && D.phase === 'reveal' && m.at === D.rev.ctr) revealNext();
   }
@@ -603,33 +710,34 @@
     render: function () {
       var r = D.rev;
       var ch = D.chains[r.c];
-      var it = ch.items[r.shown - 1];
+      var seq = revSeq(ch);
+      var it = seq[r.shown - 1];
       var st = D.info[ch.start];
       var stage;
-      if (it.k === 'prompt') stage = '<div class="who">The starting idea was…</div><div class="bubble prompt pop"><span class="em">' + it.e + '</span>' + esc(it.t) + '</div>';
-      else if (it.k === 'draw') stage = '<div class="who">' + itemWho(it) + ' drew this</div><canvas id="stagecv" width="800" height="600"></canvas>';
+      if (it.k === 'prompt') stage = '<div class="who">The secret idea was…</div><div class="bubble prompt pop"><span class="em">' + it.e + '</span>' + esc(it.t) + '</div>';
+      else if (it.k === 'draw') stage = '<div class="who">' + itemWho(it) + ' drew a secret idea…</div><canvas id="stagecv" width="800" height="600"></canvas>';
       else if (it.k === 'emoji') stage = '<div class="who">' + itemWho(it) + ' picked…</div><div class="bubble guess emojis pop">' + esc(it.t) + '</div>';
       else stage = '<div class="who">' + itemWho(it) + ' guessed…</div><div class="bubble guess pop">“' + esc(it.t) + '”</div>';
       var summary = '';
-      if (r.shown === ch.items.length) {
-        summary = '<div class="summary">It started as <b>' + esc(ch.items[0].t) + '</b> and ended up as <b>' + esc(lastLabel(it)) + '</b></div>';
+      if (r.shown === seq.length) {
+        summary = '<div class="summary">' + itemWho(ch.items[2]) + ' thought it was <b>' + esc(lastLabel(ch.items[2])) + '</b> · it was really <b>' + esc(ch.items[0].t) + '</b></div>';
       }
       var thumbs = '';
       for (var i = 0; i < r.shown; i++) {
-        var t = ch.items[i];
+        var t = seq[i];
         var cur = i === r.shown - 1 ? ' cur' : '';
         if (t.k === 'prompt') thumbs += '<div class="thumb p' + cur + '">' + t.e + '</div>';
         else if (t.k === 'draw') thumbs += '<div class="thumb' + cur + '"><canvas width="160" height="120" data-th="' + i + '"></canvas></div>';
         else thumbs += '<div class="thumb t' + cur + '">' + esc(t.k === 'emoji' ? t.t : t.t.slice(0, 28)) + '</div>';
       }
-      var last = r.c === D.N - 1 && r.shown === ch.items.length;
-      $app.innerHTML = '<div class="screen reveal"><div class="rev-head">Chain <b>' + (r.c + 1) + '</b> of ' + D.N + ' · started by <b>' + st.av + ' ' + esc(st.name) + '</b></div>' +
+      var last = r.c === D.N - 1 && r.shown === seq.length;
+      $app.innerHTML = '<div class="screen reveal"><div class="rev-head">Drawing <b>' + (r.c + 1) + '</b> of ' + D.N + ' · drawn by <b>' + st.av + ' ' + esc(st.name) + '</b></div>' +
         '<div class="stage">' + stage + '</div>' + summary + '<div class="thumbs">' + thumbs + '</div>' +
-        '<div class="hint">Press <b>OK</b> ' + (last ? 'to vote for your favourite' : 'for the next one') + ' · any phone can tap Next too</div></div>';
+        '<div class="hint">Press <b>OK</b> ' + (last ? 'to vote for the funniest one' : 'for the next one') + ' · any phone can tap Next too</div></div>';
       var cvs = $app.getElementsByTagName('canvas');
       for (var k = 0; k < cvs.length; k++) {
         var th = cvs[k].getAttribute('data-th');
-        if (th !== null) CC.paint(cvs[k], ch.items[parseInt(th, 10)].strokes, 1);
+        if (th !== null) CC.paint(cvs[k], seq[parseInt(th, 10)].strokes, 1);
       }
       var sc = byId('stagecv');
       if (sc) {
@@ -680,9 +788,9 @@
       var h = '';
       D.chains.forEach(function (ch, i) {
         var s = D.info[ch.start];
-        h += '<div class="chain"><span class="no">' + (i + 1) + '</span><span class="tx"><small>' + s.av + ' ' + esc(s.name) + '\'s chain</small>' + esc(chainLabel(ch)) + '</span></div>';
+        h += '<div class="chain"><span class="no">' + (i + 1) + '</span><span class="tx"><small>' + s.av + ' ' + esc(s.name) + '\'s drawing</small>' + esc(chainLabel(ch)) + '</span></div>';
       });
-      $app.innerHTML = '<div class="screen vote"><h1>🗳️ Vote for your favourite chain!</h1><div class="chains">' + h + '</div>' +
+      $app.innerHTML = '<div class="screen vote"><h1>🗳️ Vote for the funniest one!</h1><div class="chains">' + h + '</div>' +
         '<div class="sub-line" id="vc" style="margin-top:2rem">' + voteCountText() + '</div><div class="hint">Pick on your phone · <b>OK</b> to finish voting</div></div>';
     },
     key: function (k) { if (k === 'ok') { D.finishing = true; doodleResult(); } }
@@ -715,7 +823,7 @@
         var win = D.winners.indexOf(i) >= 0;
         list += '<div class="chain' + (win ? ' win' : '') + '"><span class="no">' + (i + 1) + '</span><span class="tx">' + esc(chainLabel(ch)) + '</span><span class="vt">' + D.tally[i] + ' 👍</span></div>';
       });
-      $app.innerHTML = '<div class="screen result"><h1>🏆 ' + (joint ? 'It\'s a tie! Showing one favourite' : 'Favourite chain!') + '</h1>' +
+      $app.innerHTML = '<div class="screen result"><h1>🏆 ' + (joint ? 'It\'s a tie! Showing one favourite' : 'Funniest one!') + '</h1>' +
         '<div class="big-win"><div class="bubble prompt"><span class="em">' + w.items[0].e + '</span>' + esc(w.items[0].t) + '</div><div class="arrow">→</div><div class="bubble guess">' + esc(lastLabel(last)) + '</div></div>' +
         '<div class="chains">' + list + '</div>' + endButtons(scene.data.f) + '</div>';
     },
@@ -884,9 +992,10 @@
     key: handleKey,
     // read-only peek used by the automated tests
     peek: function () {
-      return { scene: scene.name, players: players.length, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind } : null, act: A ? { idx: A.idx, phase: A.phase, of: A.order.length } : null };
+      return { scene: scene.name, update: U ? U.s : null, menuFocus: menuFocus, players: players.length, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind } : null, act: A ? { idx: A.idx, phase: A.phase, of: A.order.length } : null };
     }
   };
+  pollUpdate(); // know about a waiting update before the first menu is drawn
   render();
   connect();
   pollInfo();

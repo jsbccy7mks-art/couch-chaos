@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -34,6 +35,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private GameServer server;
+    private Updater updater;
     private volatile boolean destroyed;
 
     @Override
@@ -46,7 +48,9 @@ public class MainActivity extends Activity {
         webView.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
+        updater = new Updater(this);
         configure(webView);
+        webView.addJavascriptInterface(new UpdateBridge(), "CCApp");
         setContentView(webView);
         webView.requestFocus();
         goImmersive();
@@ -124,6 +128,7 @@ public class MainActivity extends Activity {
                     final int port = gs.start();
                     if (destroyed) { gs.stop(); return; } // the screen was closed while we were starting
                     server = gs;
+                    updater.check(true); // a quiet look for a newer version; the menu shows it if there is one
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -183,9 +188,41 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * What the TV page can ask the app for. The page is only ever loaded from this app's own server (see
+     * shouldOverrideUrlLoading), and phones are not in this WebView, so nobody else can reach these.
+     */
+    private class UpdateBridge {
+        @JavascriptInterface
+        public String state() {
+            return updater.json();
+        }
+
+        @JavascriptInterface
+        public void check() {
+            updater.check(false);
+        }
+
+        @JavascriptInterface
+        public void update() {
+            updater.update();
+        }
+
+        @JavascriptInterface
+        public void install() {
+            updater.install();
+        }
+
+        @JavascriptInterface
+        public void cancel() {
+            updater.cancel();
+        }
+    }
+
     @Override
     protected void onDestroy() {
         destroyed = true;
+        if (updater != null) updater.shutdown();
         GameServer gs = server;
         if (gs != null) gs.stop();
         if (webView != null) {
