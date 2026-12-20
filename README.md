@@ -14,6 +14,12 @@ plays on their own phone, iPad or tablet by scanning a QR code. Nothing to insta
 - **Act It Out**: the actor's phone shows a secret word, everybody else shouts guesses. Words match each
   player's level (little ones, big kids, grown-ups). No points.
 
+**Music.** The TV plays original background music, a different tune for each part of the game (a bouncy menu,
+a ticking tune while drawing, a sneaky one for guessing and the reveal, a tense one for voting, a lively one
+for Act It Out, and a party tune with a fanfare for the winner). The last 10 seconds of a round speed the
+music up. Press UP on the menu to reach the **Music** button: OK cycles Off, Quiet, Medium, Loud, and the
+choice is remembered. It is all made live by the TV (no audio files, nothing copyrighted); phones stay silent.
+
 2 to 8 players. Younger children can team up with a grown-up on one phone, or pick the "little one" level,
 which has picture guesses and a read-aloud button.
 
@@ -75,6 +81,9 @@ app knows a newer one exists.
 - `app/src/main/assets/web/tv.js` is the whole game engine: menu, settings, Telephone Doodle, Act It Out.
   Phones (`play.js`) are thin controllers that draw whatever view the host sends them, so the game rules
   live in one place.
+- `music.js` is a small synthesiser plus the seven tunes (chords, melody, bass and drum patterns written as
+  plain data at the top of the file). To change a tune, edit its entry; `node tests/music.test.js` checks it
+  still follows the rules (notes in key, sensible range, 16 steps a bar).
 - `prompts.js` holds the Telephone Doodle ideas. It is **generated** by `tools/make-prompts.py` from the text
   files in `tools/prompts/` (hand-written scenes, plus silly combinations of characters, activities and
   places). Edit those and run `python3 tools/make-prompts.py`; it removes duplicates, rejects unfriendly words
@@ -112,6 +121,9 @@ node tests/e2e2.js all          # 7 players, late joiner, 9th player turned away
 node tests/e2e3.js              # the update screens, against a stand-in for the app's update bridge
 node tests/e2e4.js              # Telephone Doodle: guesser mixing, Skip button, no repeated prompts
 node tests/deck.test.js         # the prompt list (family friendly, no duplicates) and the deck (no repeats)
+node tests/music.test.js        # the tunes: notes in key, range, bar lengths (no audio needed)
+node tests/music.render.js      # plays every tune offline in Chrome: level, clipping, gaps; writes WAVs to /tmp/music
+node tests/e2e5.js              # the music on the TV: button, saved setting, right tune on every screen
 
 javac -d /tmp/ut app/src/main/java/com/couchchaos/tv/MiniJson.java \
   app/src/main/java/com/couchchaos/tv/UpdateCheck.java dev/UpdateTest.java

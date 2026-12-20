@@ -68,6 +68,11 @@ body::after { width: 44rem; height: 44rem; right: -14rem; top: -22rem; backgroun
 .ver.btnlike { color: #b9a8ee; font-weight: 800; }
 .ver.new { color: #2ee59d; font-size: 1.6rem; }
 .ver.focus { background: #ffd23f; color: #0d0720; border-color: #0d0720; box-shadow: 0.3rem 0.3rem 0 #0d0720; }
+.topbar { position: absolute; right: 2rem; top: 1.2rem; display: flex; gap: 0.8rem; align-items: center; }
+.topbar .ver { position: static; }
+.mus { font-size: 1.2rem; color: #b9a8ee; font-weight: 800; padding: 0.3rem 1.1rem; border: 0.25rem solid transparent; border-radius: 1.2rem; }
+.mus.off { color: #6b58a8; }
+.mus.focus { background: #ffd23f; color: #0d0720; border-color: #0d0720; box-shadow: 0.3rem 0.3rem 0 #0d0720; }
 
 /* ---------- updates ---------- */
 .update { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 6rem; }

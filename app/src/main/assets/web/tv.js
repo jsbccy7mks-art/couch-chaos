@@ -34,9 +34,13 @@
   function beep(freq, dur, vol) {
     try {
       if (!actx) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        actx = new AC();
+        // share the music's audio context where there is one (browsers allow only a few)
+        actx = (CC.Music && CC.Music.context && CC.Music.context()) || null;
+        if (!actx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          actx = new AC();
+        }
       }
       if (actx.state === 'suspended') actx.resume();
       var o = actx.createOscillator();
@@ -255,9 +259,21 @@
   var overlayOpen = false;
   var cancelReplay = null;
 
+  // which tune goes with which screen
+  function tuneFor(name) {
+    if (name === 'dRun') return D && D.kind === 'draw' ? 'draw' : 'guess';
+    if (name === 'dReveal' || name === 'actReveal') return 'reveal';
+    if (name === 'dVote') return 'vote';
+    if (name === 'dResult' || name === 'actEnd') return 'win';
+    if (name === 'actIntro') return 'guess';
+    if (name === 'actRun') return 'act';
+    return 'menu';
+  }
   function go(name, data) {
     if (cancelReplay) { cancelReplay(); cancelReplay = null; }
     scene = { name: name, data: data || {} };
+    CC.Music.hurry(false);
+    CC.Music.play(tuneFor(name));
     render();
   }
   function render() {
@@ -282,12 +298,20 @@
       ]
     }
   ];
-  var cfg = { doodle: { speed: 1 }, act: { turns: 1, secs: 1 } };
+  var cfg = { doodle: { speed: 1 }, act: { turns: 1, secs: 1 }, music: 2 };
   try {
     var saved = JSON.parse(localStorage.getItem('cc_cfg') || 'null');
     if (saved && saved.doodle && saved.act) cfg = saved;
   } catch (e) { /* first run */ }
+  if (typeof cfg.music !== 'number' || cfg.music < 0 || cfg.music > 3) cfg.music = 2; // older saves had no music setting
   function saveCfg() { try { localStorage.setItem('cc_cfg', JSON.stringify(cfg)); } catch (e) { /* ignore */ } }
+  var MUSIC_NAMES = ['Off', 'Quiet', 'Medium', 'Loud'];
+  function cycleMusic() {
+    cfg.music = (cfg.music + 1) % 4;
+    saveCfg();
+    CC.Music.setLevel(cfg.music);
+  }
+  CC.Music.setLevel(cfg.music);
 
   function keyName(e) {
     var k = e.key;
@@ -403,25 +427,35 @@
       var verText = 'v' + appVersion();
       if (APP) verText += updateWaiting() ? ' · ⬆️ Update available' : ' · Check for updates';
       var ver = '<div class="ver' + (APP ? ' btnlike' : '') + (menuFocus === -1 ? ' focus' : '') + (updateWaiting() ? ' new' : '') + '" data-i="-1" id="ver">' + verText + '</div>';
-      $app.innerHTML = '<div class="screen menu">' + ver +
+      var mus = '<div class="mus' + (menuFocus === -2 ? ' focus' : '') + (cfg.music === 0 ? ' off' : '') + '" data-i="-2" id="mus">' +
+        (cfg.music === 0 ? '🔇' : '🎵') + ' Music: ' + MUSIC_NAMES[cfg.music] + '</div>';
+      $app.innerHTML = '<div class="screen menu"><div class="topbar">' + mus + ver + '</div>' +
         '<div class="menu-left">' + logoHtml() + join + '</div>' +
         '<div class="menu-right"><div class="pick">Pick a game!</div><div class="cards">' + cards + '</div>' +
         '<div class="players-box"><div class="players-title">' + title + '</div><div class="players">' +
         (pl || '<div class="noplayers">Nobody here yet. Grab a phone or tablet!</div>') + '</div></div></div>' +
-        '<div class="hint">◀ ▶ choose a game · <b>OK</b> to pick' + (APP ? ' · ▲ updates' : '') + ' · <b>BACK</b> to quit</div></div>';
+        '<div class="hint">◀ ▶ choose a game · <b>OK</b> to pick · ▲ music' + (APP ? ' &amp; updates' : '') + ' · <b>BACK</b> to quit</div></div>';
     },
     key: function (k) {
+      if (menuFocus === -2) {
+        if (k === 'down') { menuFocus = 0; render(); }
+        else if (k === 'right' && APP) { menuFocus = -1; render(); }
+        else if (k === 'ok') { cycleMusic(); render(); }
+        return;
+      }
       if (menuFocus === -1) {
         if (k === 'down') { menuFocus = 0; render(); }
+        else if (k === 'left') { menuFocus = -2; render(); }
         else if (k === 'ok') openUpdate();
         return;
       }
-      if (k === 'up' && APP) { menuFocus = -1; render(); }
+      if (k === 'up') { menuFocus = -2; render(); }
       else if (k === 'left') { menuFocus = 0; render(); }
       else if (k === 'right') { menuFocus = GAMES.length - 1; render(); }
       else if (k === 'ok') this.click(menuFocus);
     },
     click: function (i) {
+      if (i === -2) { menuFocus = -2; cycleMusic(); render(); return; }
       if (i === -1) { if (APP) { menuFocus = -1; openUpdate(); } return; }
       menuFocus = i;
       if (activePlayers().length < MINP) {
@@ -715,6 +749,7 @@
       setText('tm', left);
       var tm = byId('tm');
       if (tm) tm.className = 'timer' + (left <= 10 ? ' low' : '');
+      CC.Music.hurry(left <= 10 && left > 0);
       if (left <= 5 && left > 0 && D.lastBeep !== left) { D.lastBeep = left; beep(660, 0.1); }
       if (ms <= 0 && !D.timeupSent) {
         D.timeupSent = true;
@@ -864,6 +899,7 @@
     D.ps.forEach(function (p) { sendView(p, { t: 'wait', e: '🏆', msg: 'Look at the TV!', sub: '' }); });
     go('dResult', { f: 0 });
     chime(true);
+    CC.Music.fanfare();
     confetti();
   }
   scenes.dResult = {
@@ -1019,6 +1055,7 @@
       setText('tm', left);
       var tm = byId('tm');
       if (tm) tm.className = 'timer' + (left <= 10 ? ' low' : '');
+      CC.Music.hurry(left <= 10 && left > 0);
       if (left <= 5 && left > 0 && A.lastBeep !== left) { A.lastBeep = left; beep(660, 0.1); }
       if (ms <= 0) actDone(false);
     }
@@ -1046,10 +1083,11 @@
     key: handleKey,
     // read-only peek used by the automated tests
     peek: function () {
-      return { scene: scene.name, update: U ? U.s : null, menuFocus: menuFocus, players: players.length, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind, give: D.give, ps: D.ps.map(function (q) { return q.pid; }), skips: Object.keys(D.skips).length, owners: D.chains.map(function (c) { return c.start; }), prompts: D.chains.map(function (c) { return c.items[0].t; }) } : null, deck: promptDeck.state(), act: A ? { idx: A.idx, phase: A.phase, of: A.order.length } : null };
+      return { scene: scene.name, update: U ? U.s : null, menuFocus: menuFocus, players: players.length, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind, give: D.give, ps: D.ps.map(function (q) { return q.pid; }), skips: Object.keys(D.skips).length, owners: D.chains.map(function (c) { return c.start; }), prompts: D.chains.map(function (c) { return c.items[0].t; }) } : null, deck: promptDeck.state(), act: A ? { idx: A.idx, phase: A.phase, of: A.order.length } : null, music: CC.Music.state(), musicCfg: cfg.music };
     }
   };
   pollUpdate(); // know about a waiting update before the first menu is drawn
+  CC.Music.play('menu');
   render();
   connect();
   pollInfo();

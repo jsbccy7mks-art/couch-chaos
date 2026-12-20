@@ -41,6 +41,7 @@ jobs:
           curl -sf http://127.0.0.1:8080/info
           node tests/hub.test.js 8080
           node tests/deck.test.js
+          node tests/music.test.js
           for f in app/src/main/assets/web/*.js; do node --check "$f"; done
 
       # GitHub's runners already have the Android SDK; the build only needs its licences accepted.
