@@ -98,6 +98,7 @@ jobs:
           path: CouchChaos.apk
 
       # Only builds signed with the permanent key become releases, so an installed copy can always be updated.
+      # (Needs the repository secrets COUCHCHAOS_KEYSTORE_B64 and COUCHCHAOS_KEYSTORE_PASSWORD.)
       - name: Publish release
         if: env.SIGNED == 'yes'
         uses: softprops/action-gh-release@v2
