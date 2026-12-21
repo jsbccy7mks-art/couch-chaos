@@ -72,6 +72,14 @@ along (`relay/src/hub.mjs`, the same message format as `GameServer.java`). It ha
 and a room disappears when everybody leaves. Room codes are random, and only the TV that opened a room (it holds a
 secret key) can host it.
 
+**A friend's TV can join too.** On the friend's TV press UP, then LEFT twice to reach **🤝 Join a game**, press OK and
+type your 5 letter code with the remote. Their TV then shows the same screen as yours (the lobby, the drawings, the
+votes) and **their remote works as well**: OK, arrows and BACK do the same as yours, so either of you can start a game,
+step through the reveal, press Play again or stop. Their own phones join with the same code. Only your TV runs the
+game, so if it is switched off the game ends. How: your TV sends a picture of its screen to the relay (the page's
+HTML, plus the strokes of the drawing being shown) and the other TV sends its key presses back. The buttons along
+the top of your menu stay yours, and the friend's BACK at the menu leaves the game.
+
 ### Setting the relay up (one time)
 
 1. Make a free account at dash.cloudflare.com and, under **Workers & Pages**, choose a **workers.dev subdomain**.
@@ -148,6 +156,7 @@ node tests/music.test.js        # the tunes: notes in key, range, bar lengths (n
 node tests/music.render.js      # plays every tune offline in Chrome: level, clipping, gaps; writes WAVs to /tmp/music
 node tests/e2e5.js              # the music on the TV: button, saved setting, right tune on every screen
 node tests/e2e7.js              # the Play again screen shows who is here; the same person never shows up twice
+node tests/e2e8.js              # a second TV joins a room, shows the game and its remote works (starts a relay and a second TV server)
 node tests/relay.hub.test.mjs   # the online relay's room logic (no network needed)
 node tests/e2e6.js              # online play: TV + relay + phones, a whole game, the relay restarting (starts its own relay)
 node tests/relay.live.mjs URL   # checks a deployed relay (the deploy workflow runs this)

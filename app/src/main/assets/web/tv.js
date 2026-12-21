@@ -27,6 +27,7 @@
     $toast.className = 'show';
     clearTimeout(toastT);
     toastT = setTimeout(function () { $toast.className = ''; }, 2800);
+    if (typeof screens !== 'undefined' && screenCount()) for (var pid in screens) if (screens.hasOwnProperty(pid)) send(pid, { t: 'toast', m: msg }); // other TVs in the room see it too
   }
 
   // ------------------------------------------------------------------ sound
@@ -189,6 +190,7 @@
   }
   // phones that came in through the relay are not reachable while the relay is away
   function relayPlayersAway() {
+    screens = {}; // other TVs come back by themselves when the relay replays who is connected
     var changed = false;
     for (var i = 0; i < players.length; i++) {
       if (via[players[i].pid] === 'relay' && players[i].conn) { players[i].conn = false; players[i].leftAt = now(); changed = true; }
@@ -309,6 +311,7 @@
     var type = data.slice(0, a);
     var pid = data.slice(a + 1, b);
     var payload = data.slice(b + 1);
+    if (isScreenPid(pid)) { via[pid] = src; onScreenLine(src, type, pid, payload); return; } // another TV, not a player
     var p = byPid(pid);
     if (type === 'J' || type === 'M') via[pid] = src;
     if (type === 'J') {
@@ -378,6 +381,7 @@
     if (name === 'dReveal') return 'reveal';
     if (name === 'dVote') return 'vote';
     if (name === 'dResult') return 'win';
+    if (name === 'screen') return scr.snap ? scr.snap.tn : 'menu';
     return 'menu';
   }
   function go(name, data) {
@@ -461,6 +465,8 @@
   // Called by the Android app when the remote's BACK button is pressed. Returns true if we handled it.
   function onBack() {
     if (overlayOpen) { closeOverlay(); return true; }
+    if (scene.name === 'screen') { screenBack(); return true; }
+    if (scene.name === 'joinRoom') { joinBack(); return true; }
     if (scene.name === 'menu') return false;
     if (scene.name === 'settings') { go('menu'); return true; }
     if (scene.name === 'update') {
@@ -486,6 +492,7 @@
     if (APP && ++pollN % 2 === 0) pollUpdate();
     var sc = scenes[scene.name];
     if (sc && sc.tick) sc.tick();
+    if (screenCount()) queueSnap();
     // forget phones that left the menu for a minute, and the old copy of anyone who came back as a new player
     if (scene.name === 'menu') {
       var before = players.length;
@@ -505,12 +512,11 @@
   }
 
   // ------------------------------------------------------------------ MENU
-  scenes.menu = {
-    render: function () {
+  function menuHtml(forScreen) {
       var url = joinUrl();
       var join;
       var ourl = onlineUrl();
-      if (url && ourl) {
+      if (!forScreen && url && ourl) {
         var shown2 = url.replace('http://', '').replace(/\/$/, '');
         join = '<div class="join-box two"><div class="jcols">' +
           '<div class="jcol"><div class="qr">' + CC.qrSvg(url, { dark: '#0d0720', light: '#fffdf5', margin: 1 }) + '</div>' +
@@ -522,7 +528,7 @@
         join = '<div class="join-box"><div class="qr">' + CC.qrSvg(ourl, { dark: '#0d0720', light: '#fffdf5', margin: 1 }) + '</div>' +
           '<div class="jt">Scan to join!</div><div class="ju code" id="rcode">' + esc(online.code) + '</div>' +
           '<div class="jh">Open <b>' + esc(RELAY) + '</b> and type the code</div></div>';
-      } else if (url) {
+      } else if (url && !forScreen) {
         var shown = url.replace('http://', '').replace(/\/$/, '');
         join = '<div class="join-box"><div class="qr">' + CC.qrSvg(url, { dark: '#0d0720', light: '#fffdf5', margin: 1 }) + '</div>' +
           '<div class="jt">Scan to join!</div><div class="ju">' + esc(shown) + '</div>' +
@@ -544,17 +550,27 @@
       var ver = '<div class="ver' + (APP ? ' btnlike' : '') + (menuFocus === -1 ? ' focus' : '') + (updateWaiting() ? ' new' : '') + '" data-i="-1" id="ver">' + verText + '</div>';
       var mus = '<div class="mus' + (menuFocus === -2 ? ' focus' : '') + (cfg.music === 0 ? ' off' : '') + '" data-i="-2" id="mus">' +
         (cfg.music === 0 ? '🔇' : '🎵') + ' Music: ' + MUSIC_NAMES[cfg.music] + '</div>';
+      var joinBtn = RELAY ? '<div class="mus net' + (menuFocus === -4 ? ' focus' : '') + '" data-i="-4" id="joinbtn">🤝 Join a game</div>' : '';
       var net = RELAY ? '<div class="mus net' + (menuFocus === -3 ? ' focus' : '') + (online.state === 'off' ? ' off' : '') + '" data-i="-3" id="net">' + onlineLabel() + '</div>' : '';
-      $app.innerHTML = '<div class="screen menu"><div class="topbar">' + net + mus + ver + '</div>' +
+      return '<div class="screen menu">' + (forScreen ? '' : '<div class="topbar">' + joinBtn + net + mus + ver + '</div>') +
         '<div class="menu-left">' + logoHtml() + join + '</div>' +
         '<div class="menu-right"><div class="pick">' + (GAMES.length > 1 ? 'Pick a game!' : 'Ready to play?') + '</div><div class="cards">' + cards + '</div>' +
         '<div class="players-box"><div class="players-title">' + title + '</div><div class="players">' +
         (pl || '<div class="noplayers">Nobody here yet. Grab a phone or tablet!</div>') + '</div></div></div>' +
-        '<div class="hint">' + (GAMES.length > 1 ? '◀ ▶ choose a game · <b>OK</b> to pick' : '<b>OK</b> to start') + ' · ▲ ' + (RELAY ? 'online, ' : '') + 'music' + (APP ? ' &amp; updates' : '') + ' · <b>BACK</b> to quit</div></div>';
-    },
+        (forScreen ? '<div class="hint"><b>OK</b> to start · <b>BACK</b> to leave</div></div>' : '<div class="hint">' + (GAMES.length > 1 ? '◀ ▶ choose a game · <b>OK</b> to pick' : '<b>OK</b> to start') + ' · ▲ ' + (RELAY ? 'online, ' : '') + 'music' + (APP ? ' &amp; updates' : '') + ' · <b>BACK</b> to quit</div></div>');
+  }
+  scenes.menu = {
+    render: function () { $app.innerHTML = menuHtml(false); },
     key: function (k) {
+      if (menuFocus === -4) {
+        if (k === 'down') { menuFocus = 0; render(); }
+        else if (k === 'right') { menuFocus = -3; render(); }
+        else if (k === 'ok') openJoin();
+        return;
+      }
       if (menuFocus === -3) {
         if (k === 'down') { menuFocus = 0; render(); }
+        else if (k === 'left') { menuFocus = -4; render(); }
         else if (k === 'right') { menuFocus = -2; render(); }
         else if (k === 'ok') { toggleOnline(); render(); }
         return;
@@ -578,6 +594,7 @@
       else if (k === 'ok') this.click(menuFocus);
     },
     click: function (i) {
+      if (i === -4) { menuFocus = -4; openJoin(); return; }
       if (i === -3) { menuFocus = -3; toggleOnline(); render(); return; }
       if (i === -2) { menuFocus = -2; cycleMusic(); render(); return; }
       if (i === -1) { if (APP) { menuFocus = -1; openUpdate(); } return; }
@@ -1092,13 +1109,293 @@
     }
   }
 
+  // ================================================================== OTHER TVs IN THE ROOM
+  // A friend's TV can join an online room. It shows the same screen as this TV and its remote works here too.
+  // This TV stays the one that runs the game: it sends a picture of its screen, and the other TV sends its keys back.
+  var screens = {}; // pid -> { ck: the drawings that TV already has }
+  var snapT = null;
+  var lastBase = '';
+  function isScreenPid(pid) { return pid.indexOf('scr-') === 0; }
+  function screenCount() { var n = 0; for (var k in screens) if (screens.hasOwnProperty(k)) n++; return n; }
+
+  function screenPicture() {
+    if (scene.name === 'update') return '<div class="screen"><h1>One moment…</h1></div>';
+    if (scene.name === 'menu') return menuHtml(true);
+    return $app.innerHTML;
+  }
+  // The reveal paints drawings on canvases, so those travel as strokes. They are only sent when they change.
+  function revCanvases() {
+    if (scene.name !== 'dReveal' || !D || !D.rev) return { ck: '', cv: null };
+    var r = D.rev;
+    var seq = revSeq(D.chains[r.c]);
+    var it = seq[r.shown - 1];
+    var cv = { st: it.k === 'draw' ? it.strokes : null, th: {} };
+    for (var i = 0; i < r.shown; i++) if (seq[i].k === 'draw') cv.th[i] = seq[i].strokes;
+    return { ck: r.c + ':' + r.shown + ':' + r.ctr, cv: cv };
+  }
+  function snapBase() {
+    return { t: 'scr', sc: scene.name, html: screenPicture(), ov: overlayOpen ? $overlay.innerHTML : '', tn: tuneFor(scene.name), hu: CC.Music.state().tempo > 1, code: online.code };
+  }
+  function sendSnap(pid, base) {
+    var st = screens[pid];
+    if (!st) return;
+    var m = base || snapBase();
+    var rc = revCanvases();
+    var out = {};
+    for (var k in m) if (m.hasOwnProperty(k)) out[k] = m[k];
+    out.ck = rc.ck;
+    if (rc.cv && st.ck !== rc.ck) out.cv = rc.cv;
+    st.ck = rc.ck;
+    send(pid, out);
+  }
+  function snapAll() {
+    if (!screenCount()) return;
+    var base = snapBase();
+    var key = JSON.stringify(base);
+    if (key === lastBase) return;
+    lastBase = key;
+    for (var pid in screens) if (screens.hasOwnProperty(pid)) sendSnap(pid, base);
+  }
+  function queueSnap() {
+    if (snapT || !screenCount()) return;
+    snapT = setTimeout(function () { snapT = null; snapAll(); }, 120);
+  }
+  try {
+    var mo = new MutationObserver(queueSnap);
+    var mopts = { childList: true, subtree: true, characterData: true, attributes: true };
+    mo.observe($app, mopts);
+    mo.observe($overlay, mopts);
+  } catch (e) { /* a very old WebView: the other TV still follows each 250 ms tick */ }
+
+  function onScreenLine(src, type, pid, payload) {
+    if (src !== 'relay') return;
+    if (type === 'J') { screens[pid] = { ck: '' }; sendSnap(pid); }
+    else if (type === 'L') { delete screens[pid]; }
+    else if (type === 'M') {
+      var m;
+      try { m = JSON.parse(payload); } catch (e) { return; }
+      if (!m || m.t !== 'k') return;
+      if (!screens[pid]) { screens[pid] = { ck: '' }; sendSnap(pid); }
+      screenKey(String(m.k));
+    }
+  }
+  function screenKey(k) {
+    if (['left', 'right', 'up', 'down', 'ok', 'back'].indexOf(k) < 0) return;
+    if (scene.name === 'update') return;
+    if (scene.name === 'menu') {
+      if (k === 'up' || k === 'back') return; // the buttons along the top of the menu and quitting the app belong to this TV
+      if (menuFocus < 0) menuFocus = 0; // this TV's cursor was left on one of them: back to the games
+    }
+    handleKey(k);
+  }
+
+  // ---- this TV joins somebody else's room
+  var scr = { on: false, code: '', pid: '', ws: null, up: false, hostUp: false, everUp: false, snap: null, shown: '', cv: null, replay: false, tn: '', retryT: null, pingT: null, joinT: null, tries: 0, badge: null };
+  var ROOM_ERR = { none: 'No game with that code. Check the letters!', full: 'That game is full.', closed: 'That game has ended.', bad: 'That does not look like a game code.', fast: 'Too many tries. Wait a moment.' };
+
+  function openJoin() { if (RELAY) go('joinRoom', { code: '', f: 0, msg: '' }); }
+  function screenJoin(code) {
+    if (online.on) onlineStop(); // this TV is not hosting while it joins another game
+    screenClose();
+    scr.on = true;
+    scr.code = code;
+    scr.pid = 'scr-' + randomText(8, KEY_CHARS);
+    scr.everUp = false;
+    scr.tries = 0;
+    scr.tn = '';
+    scr.joinT = setTimeout(function () { if (scr.on && !scr.snap) screenFail('Could not reach that game. Check the internet and the letters.'); }, 12000);
+    screenConnect();
+    scene.data.msg = 'Joining…';
+    render();
+  }
+  function screenClose() {
+    scr.on = false;
+    clearTimeout(scr.retryT);
+    clearTimeout(scr.joinT);
+    clearInterval(scr.pingT);
+    var w = scr.ws;
+    scr.ws = null;
+    scr.up = false;
+    scr.hostUp = false;
+    scr.snap = null;
+    scr.shown = '';
+    scr.cv = null;
+    if (w) { w.onclose = null; try { w.close(); } catch (e) { /* ignore */ } }
+    if (scr.badge && scr.badge.parentNode) scr.badge.parentNode.removeChild(scr.badge);
+    scr.badge = null;
+    if (!overlayOpen) { $overlay.className = ''; $overlay.innerHTML = ''; }
+    $fx.innerHTML = '';
+    CC.Music.hurry(false);
+  }
+  function screenFail(msg) {
+    var code = scr.code;
+    screenClose();
+    go('joinRoom', { code: code, f: 25, msg: msg });
+  }
+  function screenLeave() { screenClose(); go('menu'); }
+  function screenBack() {
+    if (!scr.snap || !scr.up || !scr.hostUp || scr.snap.sc === 'menu') screenLeave();
+    else screenSend('back');
+  }
+  function joinBack() {
+    var d = scene.data;
+    if (scr.on) { screenClose(); d.msg = ''; render(); return; }
+    if (d.code.length) { d.code = d.code.slice(0, -1); d.msg = ''; render(); }
+    else go('menu');
+  }
+  function screenConnect() {
+    if (!scr.on) return;
+    var w;
+    try { w = new WebSocket((relayLocal() ? 'ws://' : 'wss://') + RELAY + '/ws?role=player&room=' + scr.code + '&pid=' + scr.pid); } catch (e) { screenRetry(); return; }
+    scr.ws = w;
+    w.onopen = function () {
+      if (w !== scr.ws) return;
+      scr.up = true;
+      scr.tries = 0;
+      clearInterval(scr.pingT);
+      scr.pingT = setInterval(function () { try { w.send('#ping'); } catch (e) { /* ignore */ } }, 25000);
+      screenBadge();
+    };
+    w.onmessage = function (ev) { if (w === scr.ws) onScreenData(String(ev.data)); };
+    w.onclose = function () {
+      if (w !== scr.ws) return;
+      scr.ws = null;
+      scr.up = false;
+      clearInterval(scr.pingT);
+      screenBadge();
+      screenRetry();
+    };
+    w.onerror = function () { };
+  }
+  function screenRetry() {
+    if (!scr.on) return;
+    clearTimeout(scr.retryT);
+    scr.tries++;
+    scr.retryT = setTimeout(screenConnect, Math.min(5000, 700 * scr.tries));
+  }
+  function onScreenData(line) {
+    if (line.charAt(0) === '#') {
+      if (line === '#host:up') { scr.hostUp = true; scr.everUp = true; screenBadge(); }
+      else if (line === '#host:down') { scr.hostUp = false; screenBadge(); }
+      else if (line.indexOf('#room:') === 0) {
+        var why = line.slice(6);
+        if (why === 'none' && scr.everUp) return; // the relay restarted: keep trying
+        if (ROOM_ERR[why]) screenFail(ROOM_ERR[why]);
+      }
+      return;
+    }
+    var m;
+    try { m = JSON.parse(line); } catch (e) { return; }
+    if (m && m.t === 'scr') onSnap(m);
+    else if (m && m.t === 'toast' && scene.name === 'screen') toast(String(m.m));
+  }
+  function onSnap(m) {
+    var prev = scr.snap;
+    scr.snap = m;
+    scr.everUp = true;
+    clearTimeout(scr.joinT);
+    if (scene.name === 'joinRoom') go('screen');
+    else if (scene.name === 'screen') applySnap(prev);
+  }
+  function screenBadge() {
+    if (!scr.on || !scr.snap) return;
+    if (!scr.badge) { scr.badge = document.createElement('div'); scr.badge.id = 'rbadge'; document.body.appendChild(scr.badge); }
+    scr.badge.textContent = '🤝 ' + scr.code + (!scr.up ? ' · reconnecting…' : !scr.hostUp ? ' · waiting for the host TV…' : '');
+  }
+  function applySnap(prev) {
+    var m = scr.snap;
+    if (!m) return;
+    if (m.cv) { scr.cv = m.cv; scr.replay = true; }
+    if (m.html !== scr.shown) {
+      if (cancelReplay) { cancelReplay(); cancelReplay = null; }
+      $app.innerHTML = m.html;
+      scr.shown = m.html;
+      paintScreenCanvases();
+    }
+    $overlay.className = m.ov ? 'show' : '';
+    $overlay.innerHTML = m.ov || '';
+    if (m.tn !== scr.tn) { scr.tn = m.tn; CC.Music.play(m.tn); }
+    CC.Music.hurry(!!m.hu);
+    if (m.sc === 'dResult' && (!prev || prev.sc !== 'dResult')) { CC.Music.fanfare(); confetti(); }
+    if (prev && prev.sc === 'dResult' && m.sc !== 'dResult') $fx.innerHTML = '';
+    screenBadge();
+  }
+  function paintScreenCanvases() {
+    var cv = scr.cv;
+    if (!cv) return;
+    var cvs = $app.getElementsByTagName('canvas');
+    for (var k = 0; k < cvs.length; k++) {
+      var th = cvs[k].getAttribute('data-th');
+      if (th !== null && cv.th && cv.th[th]) CC.paint(cvs[k], cv.th[th], 1);
+    }
+    var sc = byId('stagecv');
+    if (sc && cv.st) {
+      if (scr.replay) cancelReplay = CC.replay(sc, cv.st, Math.max(1500, Math.min(4500, CC.countPoints(cv.st) * 7)));
+      else CC.paint(sc, cv.st, 1);
+    }
+    scr.replay = false;
+  }
+  function screenSend(k) {
+    if (scr.ws && scr.up) { try { scr.ws.send(JSON.stringify({ t: 'k', k: k })); } catch (e) { /* ignore */ } }
+  }
+  scenes.screen = {
+    render: function () { scr.shown = ''; applySnap(null); },
+    key: function (k) { screenSend(k); }
+  };
+
+  // type the 5 letter code with the remote: 24 letters in 6 columns, then Delete and Join
+  scenes.joinRoom = {
+    render: function () {
+      var d = scene.data;
+      var slots = '';
+      for (var i = 0; i < 5; i++) slots += '<div class="slot' + (i === d.code.length ? ' cur' : '') + '">' + esc(d.code.charAt(i)) + '</div>';
+      var keys = '';
+      for (var j = 0; j < CODE_CHARS.length; j++) keys += '<div class="k' + (d.f === j ? ' focus' : '') + '" data-i="' + j + '">' + CODE_CHARS.charAt(j) + '</div>';
+      $app.innerHTML = '<div class="screen joinroom"><h1>🤝 Join a game</h1><p>Type the 5 letter code from your friend\'s TV</p>' +
+        '<div class="codeslots">' + slots + '</div><div class="msg">' + esc(d.msg || '') + '</div><div class="kbd">' + keys + '</div>' +
+        '<div class="krow"><div class="k wide' + (d.f === 24 ? ' focus' : '') + '" data-i="24">⌫ Delete</div><div class="k wide' + (d.f === 25 ? ' focus' : '') + '" data-i="25">✅ Join</div></div>' +
+        '<div class="hint">◀ ▶ ▲ ▼ move · <b>OK</b> pick · <b>BACK</b> delete a letter or go back</div></div>';
+    },
+    key: function (k) {
+      var d = scene.data;
+      var f = d.f;
+      if (k === 'ok') { this.pick(f); return; }
+      if (f < 24) {
+        if (k === 'left' && f % 6 > 0) f--;
+        else if (k === 'right' && f % 6 < 5) f++;
+        else if (k === 'up' && f >= 6) f -= 6;
+        else if (k === 'down') f = f < 18 ? f + 6 : (f % 6 < 3 ? 24 : 25);
+      } else if (f === 24) {
+        if (k === 'right') f = 25;
+        else if (k === 'up') f = 19;
+      } else {
+        if (k === 'left') f = 24;
+        else if (k === 'up') f = 22;
+      }
+      d.f = f;
+      render();
+    },
+    pick: function (f) {
+      var d = scene.data;
+      d.msg = '';
+      if (scr.on) return; // already joining
+      if (f < 24) {
+        if (d.code.length < 5) { d.code += CODE_CHARS.charAt(f); if (d.code.length === 5) d.f = 25; }
+      } else if (f === 24) d.code = d.code.slice(0, -1);
+      else if (d.code.length === 5) { screenJoin(d.code); return; }
+      else d.msg = 'Type all 5 letters first';
+      render();
+    },
+    click: function (i) { scene.data.f = i; this.pick(i); }
+  };
+
   // ------------------------------------------------------------------ go!
   window.cc = {
     onBack: onBack,
     key: handleKey,
     // read-only peek used by the automated tests
     peek: function () {
-      return { scene: scene.name, update: U ? U.s : null, menuFocus: menuFocus, players: players.length, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind, give: D.give, ps: D.ps.map(function (q) { return q.pid; }), skips: Object.keys(D.skips).length, owners: D.chains.map(function (c) { return c.start; }), prompts: D.chains.map(function (c) { return c.items[0].t; }) } : null, deck: promptDeck.state(), music: CC.Music.state(), musicCfg: cfg.music, active: activePlayers().length, online: { relay: RELAY, on: online.on, state: online.state, code: online.code, ready: online.ready }, via: via };
+      return { scene: scene.name, update: U ? U.s : null, menuFocus: menuFocus, players: players.length, screens: screenCount(), join: scene.name === 'joinRoom' ? { code: scene.data.code, f: scene.data.f, msg: scene.data.msg } : null, tv2: { on: scr.on, up: scr.up, hostUp: scr.hostUp, sc: scr.snap ? scr.snap.sc : null }, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind, give: D.give, ps: D.ps.map(function (q) { return q.pid; }), skips: Object.keys(D.skips).length, owners: D.chains.map(function (c) { return c.start; }), prompts: D.chains.map(function (c) { return c.items[0].t; }) } : null, deck: promptDeck.state(), music: CC.Music.state(), musicCfg: cfg.music, active: activePlayers().length, online: { relay: RELAY, on: online.on, state: online.state, code: online.code, ready: online.ready }, via: via };
     }
   };
   pollUpdate(); // know about a waiting update before the first menu is drawn
