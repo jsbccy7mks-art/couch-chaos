@@ -72,6 +72,15 @@ body::after { width: 44rem; height: 44rem; right: -14rem; top: -22rem; backgroun
 .topbar .ver { position: static; }
 .mus { font-size: 1.2rem; color: #b9a8ee; font-weight: 800; padding: 0.3rem 1.1rem; border: 0.25rem solid transparent; border-radius: 1.2rem; }
 .mus.off { color: #6b58a8; }
+.join-box.two { padding: 1.1rem 1rem 1.2rem; }
+.join-box .jcols { display: flex; gap: 1rem; }
+.join-box .jcol { flex: 1; min-width: 0; }
+.join-box.two .qr { width: 100%; height: auto; aspect-ratio: 1; margin: 0 auto 0.5rem; }
+.join-box.two .jt { font-size: 1.35rem; }
+.join-box .ju.small { font-size: 1.05rem; }
+.join-box .ju.code { font-size: 2.7rem; letter-spacing: 0.3rem; margin-top: 0.1rem; }
+.join-box.two .jh { font-size: 1rem; margin-top: 0.8rem; }
+.join-box .jh b { color: #0d0720; word-break: break-all; }
 .mus.focus { background: #ffd23f; color: #0d0720; border-color: #0d0720; box-shadow: 0.3rem 0.3rem 0 #0d0720; }
 
 /* ---------- updates ---------- */

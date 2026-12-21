@@ -109,7 +109,7 @@ const AVAILABLE = { s: 'available', v: '1.0.9', mb: '0.1' };
     tv = await open(browser, { start: AVAILABLE, stopAt: 60 });
     await until(async () => /Update available/.test(await tv.locator('.ver').innerText()), 'update label');
     ok((await tv.locator('.ver.new').count()) === 1, 'menu label shows "Update available" in green');
-    ok(/▲ music & updates/.test(await text(tv)), 'the hint mentions the UP key for music and updates');
+    ok(/▲ (online, )?music & updates/.test(await text(tv)), 'the hint mentions the UP key for music and updates');
     await tv.screenshot({ path: SHOTS + '/tv-menu-update.png' });
     await key(tv, 'up'); await key(tv, 'right'); await key(tv, 'ok');
     ok(/Version 1\.0\.9 is ready/.test(await text(tv)) && /You have 1\.0\.5/.test(await text(tv)) && /0\.1 MB/.test(await text(tv)), 'shows the new and current version and the size');

@@ -80,20 +80,126 @@
       ws = new WebSocket('ws://' + location.host + '/ws?role=host');
     } catch (e) { retry(); return; }
     ws.onopen = function () { wsReady = true; $conn.className = ''; };
-    ws.onmessage = function (ev) { onServer(String(ev.data)); };
+    ws.onmessage = function (ev) { onServer('local', String(ev.data)); };
     ws.onclose = function () {
       wsReady = false;
       $conn.className = 'show';
-      for (var i = 0; i < players.length; i++) players[i].conn = false;
+      for (var i = 0; i < players.length; i++) if (via[players[i].pid] !== 'relay') players[i].conn = false;
       retry();
     };
     ws.onerror = function () { };
   }
   function retry() { clearTimeout(retryT); retryT = setTimeout(connect, 1000); }
+  // Phones come in two ways: over the home Wi-Fi ('local') or through the online relay ('relay').
+  // via[pid] remembers which, so a message goes the right way. A phone not heard from yet gets it both ways.
+  var via = {};
   function send(pid, obj) {
-    if (ws && wsReady) {
-      try { ws.send(pid + '|' + JSON.stringify(obj)); } catch (e) { /* ignore */ }
+    var line = pid + '|' + JSON.stringify(obj);
+    var route = via[pid];
+    if (route !== 'relay' && ws && wsReady) {
+      try { ws.send(line); } catch (e) { /* ignore */ }
     }
+    if (route !== 'local' && online.ws && online.ready) {
+      try { online.ws.send(line); } catch (e) { /* ignore */ }
+    }
+  }
+
+  // ------------------------------------------------------------------ online room (through the relay on the internet)
+  var RELAY = '';
+  try {
+    RELAY = String(window.CC_RELAY || '');
+    var relayArg = (location.search.match(/[?&]relay=([A-Za-z0-9.:-]+)/) || [])[1]; // for testing against a relay on this computer
+    if (relayArg) RELAY = relayArg;
+  } catch (e) { /* keep the default */ }
+  var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O, they look like 1 and 0
+  var KEY_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  var online = { on: false, code: '', key: '', ws: null, ready: false, state: 'off', retryT: null, pingT: null, tries: 0 };
+  function randomText(n, chars) {
+    var out = '';
+    var buf = null;
+    try { buf = new Uint32Array(n); (window.crypto || window.msCrypto).getRandomValues(buf); } catch (e) { buf = null; }
+    for (var i = 0; i < n; i++) out += chars.charAt((buf ? buf[i] : Math.floor(Math.random() * 4294967296)) % chars.length);
+    return out;
+  }
+  function relayLocal() { return /^(127\.|localhost)/.test(RELAY); }
+  function onlineUrl() { return RELAY && online.ready ? (relayLocal() ? 'http://' : 'https://') + RELAY + '/?room=' + online.code : null; }
+  function menuRefresh() { if (scene && scene.name === 'menu') render(); }
+
+  function onlineStart() {
+    if (!RELAY || online.on) return;
+    online.on = true;
+    online.code = randomText(5, CODE_CHARS);
+    online.key = randomText(32, KEY_CHARS);
+    online.state = 'connecting';
+    online.tries = 0;
+    onlineConnect();
+    menuRefresh();
+  }
+  function onlineStop() {
+    online.on = false;
+    clearTimeout(online.retryT);
+    clearInterval(online.pingT);
+    var w = online.ws;
+    online.ws = null;
+    online.ready = false;
+    online.state = 'off';
+    if (w) { w.onclose = null; try { w.close(); } catch (e) { /* ignore */ } }
+    relayPlayersAway();
+    menuRefresh();
+  }
+  function onlineConnect() {
+    if (!online.on) return;
+    var w;
+    try {
+      w = new WebSocket((relayLocal() ? 'ws://' : 'wss://') + RELAY + '/ws?role=host&room=' + online.code + '&key=' + online.key);
+    } catch (e) { onlineRetry(); return; }
+    online.ws = w;
+    w.onmessage = function (ev) { if (w === online.ws) onRelayLine(String(ev.data)); };
+    w.onclose = function () {
+      if (w !== online.ws) return;
+      online.ws = null;
+      online.ready = false;
+      clearInterval(online.pingT);
+      if (online.on) online.state = 'retry';
+      relayPlayersAway();
+      menuRefresh();
+      onlineRetry();
+    };
+    w.onerror = function () { };
+  }
+  function onlineRetry() {
+    if (!online.on) return;
+    clearTimeout(online.retryT);
+    online.tries++;
+    online.retryT = setTimeout(onlineConnect, Math.min(8000, 1000 * online.tries));
+  }
+  function onRelayLine(data) {
+    if (data === '#room:ok') {
+      online.ready = true;
+      online.state = 'up';
+      online.tries = 0;
+      clearInterval(online.pingT);
+      online.pingT = setInterval(function () { try { if (online.ws) online.ws.send('#ping'); } catch (e) { /* ignore */ } }, 25000);
+      menuRefresh();
+      return;
+    }
+    if (data === '#room:taken') { online.code = randomText(5, CODE_CHARS); return; } // somebody else has this code: the retry uses a new one
+    if (data.charAt(0) === '#') return; // #pong and other relay lines
+    onServer('relay', data);
+  }
+  // phones that came in through the relay are not reachable while the relay is away
+  function relayPlayersAway() {
+    var changed = false;
+    for (var i = 0; i < players.length; i++) {
+      if (via[players[i].pid] === 'relay' && players[i].conn) { players[i].conn = false; players[i].leftAt = now(); changed = true; }
+    }
+    if (changed) presenceChanged();
+  }
+  function toggleOnline() { if (online.on) onlineStop(); else onlineStart(); }
+  function onlineLabel() {
+    if (online.state === 'up') return '🌐 Online · ' + online.code;
+    if (online.state === 'off') return '🌐 Play online';
+    return '🌐 Connecting…';
   }
 
   function pollInfo() {
@@ -189,7 +295,7 @@
     if (D && D.phase === 'vote') doodleCheckVotes();
   }
 
-  function onServer(data) {
+  function onServer(src, data) {
     var a = data.indexOf('|');
     var b = data.indexOf('|', a + 1);
     if (a < 0 || b < 0) return;
@@ -197,6 +303,7 @@
     var pid = data.slice(a + 1, b);
     var payload = data.slice(b + 1);
     var p = byPid(pid);
+    if (type === 'J' || type === 'M') via[pid] = src;
     if (type === 'J') {
       if (p) { p.conn = true; presenceChanged(); }
     } else if (type === 'L') {
@@ -407,7 +514,20 @@
     render: function () {
       var url = joinUrl();
       var join;
-      if (url) {
+      var ourl = onlineUrl();
+      if (url && ourl) {
+        var shown2 = url.replace('http://', '').replace(/\/$/, '');
+        join = '<div class="join-box two"><div class="jcols">' +
+          '<div class="jcol"><div class="qr">' + CC.qrSvg(url, { dark: '#0d0720', light: '#fffdf5', margin: 1 }) + '</div>' +
+          '<div class="jt">Same Wi-Fi</div><div class="ju small">' + esc(shown2) + '</div></div>' +
+          '<div class="jcol"><div class="qr">' + CC.qrSvg(ourl, { dark: '#0d0720', light: '#fffdf5', margin: 1 }) + '</div>' +
+          '<div class="jt">Anywhere</div><div class="ju code" id="rcode">' + esc(online.code) + '</div></div></div>' +
+          '<div class="jh">Friends far away: open <b>' + esc(RELAY) + '</b> and type the code</div></div>';
+      } else if (ourl) {
+        join = '<div class="join-box"><div class="qr">' + CC.qrSvg(ourl, { dark: '#0d0720', light: '#fffdf5', margin: 1 }) + '</div>' +
+          '<div class="jt">Scan to join!</div><div class="ju code" id="rcode">' + esc(online.code) + '</div>' +
+          '<div class="jh">Open <b>' + esc(RELAY) + '</b> and type the code</div></div>';
+      } else if (url) {
         var shown = url.replace('http://', '').replace(/\/$/, '');
         join = '<div class="join-box"><div class="qr">' + CC.qrSvg(url, { dark: '#0d0720', light: '#fffdf5', margin: 1 }) + '</div>' +
           '<div class="jt">Scan to join!</div><div class="ju">' + esc(shown) + '</div>' +
@@ -429,16 +549,24 @@
       var ver = '<div class="ver' + (APP ? ' btnlike' : '') + (menuFocus === -1 ? ' focus' : '') + (updateWaiting() ? ' new' : '') + '" data-i="-1" id="ver">' + verText + '</div>';
       var mus = '<div class="mus' + (menuFocus === -2 ? ' focus' : '') + (cfg.music === 0 ? ' off' : '') + '" data-i="-2" id="mus">' +
         (cfg.music === 0 ? '🔇' : '🎵') + ' Music: ' + MUSIC_NAMES[cfg.music] + '</div>';
-      $app.innerHTML = '<div class="screen menu"><div class="topbar">' + mus + ver + '</div>' +
+      var net = RELAY ? '<div class="mus net' + (menuFocus === -3 ? ' focus' : '') + (online.state === 'off' ? ' off' : '') + '" data-i="-3" id="net">' + onlineLabel() + '</div>' : '';
+      $app.innerHTML = '<div class="screen menu"><div class="topbar">' + net + mus + ver + '</div>' +
         '<div class="menu-left">' + logoHtml() + join + '</div>' +
         '<div class="menu-right"><div class="pick">Pick a game!</div><div class="cards">' + cards + '</div>' +
         '<div class="players-box"><div class="players-title">' + title + '</div><div class="players">' +
         (pl || '<div class="noplayers">Nobody here yet. Grab a phone or tablet!</div>') + '</div></div></div>' +
-        '<div class="hint">◀ ▶ choose a game · <b>OK</b> to pick · ▲ music' + (APP ? ' &amp; updates' : '') + ' · <b>BACK</b> to quit</div></div>';
+        '<div class="hint">◀ ▶ choose a game · <b>OK</b> to pick · ▲ ' + (RELAY ? 'online, ' : '') + 'music' + (APP ? ' &amp; updates' : '') + ' · <b>BACK</b> to quit</div></div>';
     },
     key: function (k) {
+      if (menuFocus === -3) {
+        if (k === 'down') { menuFocus = 0; render(); }
+        else if (k === 'right') { menuFocus = -2; render(); }
+        else if (k === 'ok') { toggleOnline(); render(); }
+        return;
+      }
       if (menuFocus === -2) {
         if (k === 'down') { menuFocus = 0; render(); }
+        else if (k === 'left' && RELAY) { menuFocus = -3; render(); }
         else if (k === 'right' && APP) { menuFocus = -1; render(); }
         else if (k === 'ok') { cycleMusic(); render(); }
         return;
@@ -455,6 +583,7 @@
       else if (k === 'ok') this.click(menuFocus);
     },
     click: function (i) {
+      if (i === -3) { menuFocus = -3; toggleOnline(); render(); return; }
       if (i === -2) { menuFocus = -2; cycleMusic(); render(); return; }
       if (i === -1) { if (APP) { menuFocus = -1; openUpdate(); } return; }
       menuFocus = i;
@@ -1083,7 +1212,7 @@
     key: handleKey,
     // read-only peek used by the automated tests
     peek: function () {
-      return { scene: scene.name, update: U ? U.s : null, menuFocus: menuFocus, players: players.length, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind, give: D.give, ps: D.ps.map(function (q) { return q.pid; }), skips: Object.keys(D.skips).length, owners: D.chains.map(function (c) { return c.start; }), prompts: D.chains.map(function (c) { return c.items[0].t; }) } : null, deck: promptDeck.state(), act: A ? { idx: A.idx, phase: A.phase, of: A.order.length } : null, music: CC.Music.state(), musicCfg: cfg.music };
+      return { scene: scene.name, update: U ? U.s : null, menuFocus: menuFocus, players: players.length, doodle: D ? { step: D.step, phase: D.phase, S: D.S, N: D.N, kind: D.kind, give: D.give, ps: D.ps.map(function (q) { return q.pid; }), skips: Object.keys(D.skips).length, owners: D.chains.map(function (c) { return c.start; }), prompts: D.chains.map(function (c) { return c.items[0].t; }) } : null, deck: promptDeck.state(), act: A ? { idx: A.idx, phase: A.phase, of: A.order.length } : null, music: CC.Music.state(), musicCfg: cfg.music, active: activePlayers().length, online: { relay: RELAY, on: online.on, state: online.state, code: online.code, ready: online.ready }, via: via };
     }
   };
   pollUpdate(); // know about a waiting update before the first menu is drawn

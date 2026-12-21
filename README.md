@@ -62,6 +62,32 @@ would fail.
 Release numbers come from the workflow run: release `v1.0.N` has Android version code `N`, which is how the
 app knows a newer one exists.
 
+## Online play (a TV and phones in different houses)
+
+On the TV menu, press UP then LEFT to reach **🌐 Play online** and press OK. The TV opens a room with a 5 letter
+code and shows it next to the usual QR code. Phones anywhere open the relay address, type the code (or scan the
+second QR code) and join like any other phone. Phones on the home Wi-Fi keep working exactly as before, and both
+kinds can play in the same game. Telephone Doodle suits this well; Act It Out is charades, so it is best in one room.
+
+How: the TV keeps running the game. It also opens one outgoing connection to a small **relay** on Cloudflare, and
+phones that are not on the home Wi-Fi connect to that relay instead of to the TV. The relay only passes messages
+along (`relay/src/hub.mjs`, the same message format as `GameServer.java`). It has no accounts and stores nothing,
+and a room disappears when everybody leaves. Room codes are random, and only the TV that opened a room (it holds a
+secret key) can host it.
+
+### Setting the relay up (one time)
+
+1. Make a free account at dash.cloudflare.com and, under **Workers & Pages**, choose a **workers.dev subdomain**.
+2. Create an **API token** from the **Edit Cloudflare Workers** template and copy your **Account ID**.
+3. In this repo on GitHub (Settings, Secrets and variables, Actions) add two secrets, named exactly
+   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. Push to `main`. `.github/workflows/relay.yml` tests the relay, deploys it as `couch-chaos-relay` and checks the live
+   copy. Its address is `https://couch-chaos-relay.<your-subdomain>.workers.dev`.
+5. Put that address (without `https://`) in `app/src/main/assets/web/relay-config.js` and release the app. The
+   **Play online** button only appears once an address is set.
+
+The free Cloudflare plan is plenty for family games. To run the relay by hand: `cd relay && ../relay/build-public.sh && npx wrangler deploy`.
+
 ## How it works
 
 ```
@@ -124,6 +150,9 @@ node tests/deck.test.js         # the prompt list (family friendly, no duplicate
 node tests/music.test.js        # the tunes: notes in key, range, bar lengths (no audio needed)
 node tests/music.render.js      # plays every tune offline in Chrome: level, clipping, gaps; writes WAVs to /tmp/music
 node tests/e2e5.js              # the music on the TV: button, saved setting, right tune on every screen
+node tests/relay.hub.test.mjs   # the online relay's room logic (no network needed)
+node tests/e2e6.js              # online play: TV + relay + phones, a whole game, the relay restarting (starts its own relay)
+node tests/relay.live.mjs URL   # checks a deployed relay (the deploy workflow runs this)
 
 javac -d /tmp/ut app/src/main/java/com/couchchaos/tv/MiniJson.java \
   app/src/main/java/com/couchchaos/tv/UpdateCheck.java dev/UpdateTest.java

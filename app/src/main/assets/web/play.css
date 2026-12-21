@@ -37,6 +37,8 @@ button:disabled { opacity: 0.5; }
 .join .logo i { color: #ff4fa3; display: block; font-style: normal; transform: rotate(2deg); }
 .join label { display: block; margin: 14px 0 6px; color: #ffd23f; font-size: 16px; }
 .join input { width: 100%; font: inherit; font-size: 22px; padding: 12px 14px; border: 3px solid #0d0720; border-radius: 14px; background: #fffdf5; color: #0d0720; -webkit-user-select: text; user-select: text; }
+.join .roomerr { margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: #ff4fa3; color: #0d0720; font-weight: 800; font-size: 16px; }
+.join #goroom { margin-top: 14px; }
 .join small { display: block; color: #b9a8ee; font-size: 13px; font-weight: 700; margin-top: 5px; }
 .avs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .avs button { font-size: 28px; padding: 6px 0; border-radius: 14px; }

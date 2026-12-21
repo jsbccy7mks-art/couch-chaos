@@ -1,0 +1,18 @@
+name = "couch-chaos-relay"
+main = "src/worker.mjs"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+# the phone page (made by build-public.sh); only /ws and /health wake the Worker, the rest is served straight from here
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/ws", "/health"]
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

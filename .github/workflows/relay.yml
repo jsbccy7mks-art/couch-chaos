@@ -1,0 +1,77 @@
+name: Online relay
+
+# The relay is the small server on the internet that lets TVs and phones in different houses play together
+# (see "Online play" in the README). Every push that touches it is tested. Once the two Cloudflare secrets
+# exist, it is also deployed and the live copy is checked.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'relay/**'
+      - 'tests/relay.*'
+      - 'app/src/main/assets/web/play.*'
+      - 'app/src/main/assets/web/content.js'
+      - 'app/src/main/assets/web/draw.js'
+      - '.github/workflows/relay.yml'
+  workflow_dispatch:
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test the room logic
+        run: node tests/relay.hub.test.mjs
+
+      - name: Build the phone page
+        run: relay/build-public.sh
+
+      # Needs no account: makes sure the Worker and its settings are valid before anything is deployed.
+      - name: Check the relay builds
+        working-directory: relay
+        run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/relay-build
+
+      - name: Is Cloudflare set up?
+        id: cf
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The relay was tested but not deployed: add the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (see README)."
+          fi
+
+      - name: Deploy the relay
+        id: deploy
+        if: steps.cf.outputs.ready == 'true'
+        working-directory: relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 deploy 2>&1 | tee /tmp/deploy.log
+          url=$(grep -o 'https://[A-Za-z0-9.-]*workers\.dev' /tmp/deploy.log | head -1)
+          if [ -z "$url" ]; then echo "::error::Deployed, but could not find the relay address in wrangler's answer"; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Relay address: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the live relay
+        if: steps.cf.outputs.ready == 'true'
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for i in $(seq 1 30); do curl -sf "$URL/health" > /dev/null && break; sleep 2; done
+          node tests/relay.live.mjs "$URL"

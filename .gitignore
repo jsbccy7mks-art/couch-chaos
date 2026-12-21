@@ -11,3 +11,6 @@ node_modules/
 *.b64
 COUCHCHAOS_KEYSTORE*
 *.keystore
+
+relay/public/
+relay/.wrangler/

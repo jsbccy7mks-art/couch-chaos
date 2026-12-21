@@ -36,6 +36,16 @@
     }
   } catch (e) { /* first visit */ }
 
+  // When this page came from the online relay (not from the TV itself) it first asks which room to join.
+  var ONLINE = !!window.CC_ONLINE;
+  var ROOM = '';
+  if (ONLINE) {
+    ROOM = ((location.search.match(/[?&]room=([A-Za-z0-9]{4,8})/) || [])[1] || sget('cc_room') || '').toUpperCase();
+    if (ROOM) sset('cc_room', ROOM);
+  }
+  var noRetry = false;
+  var everUp = false; // the TV has been there at some point since this page opened
+
   // ------------------------------------------------------------------ connection
   var ws = null;
   var open = false;
@@ -44,7 +54,7 @@
   var retryT = null;
 
   function updateBanner() {
-    var msg = !open ? 'Reconnecting…' : (!hostUp ? 'Waiting for the TV…' : '');
+    var msg = noRetry ? '' : (!open ? 'Reconnecting…' : (!hostUp ? 'Waiting for the TV…' : ''));
     $banner.textContent = msg;
     $banner.className = msg ? 'show' : '';
   }
@@ -52,7 +62,8 @@
     clearTimeout(retryT);
     var sock;
     try {
-      sock = new WebSocket('ws://' + location.host + '/ws?role=player&pid=' + encodeURIComponent(pid));
+      sock = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?role=player' +
+        (ONLINE ? '&room=' + encodeURIComponent(ROOM) : '') + '&pid=' + encodeURIComponent(pid));
     } catch (e) { scheduleRetry(); return; }
     ws = sock;
     sock.onopen = function () {
@@ -68,11 +79,12 @@
       open = false;
       hostUp = false;
       updateBanner();
-      scheduleRetry();
+      if (!noRetry) scheduleRetry();
     };
     sock.onerror = function () { };
   }
   function scheduleRetry() {
+    if (noRetry) return;
     clearTimeout(retryT);
     retryT = setTimeout(connect, retryDelay);
     retryDelay = Math.min(4000, Math.round(retryDelay * 1.5));
@@ -85,12 +97,18 @@
   }
   function hello() { send({ t: 'hello', name: profile.name, av: profile.av, lvl: profile.lvl }); }
 
+  if (ONLINE) {
+    setInterval(function () { if (open && ws) { try { ws.send('#ping'); } catch (e) { /* ignore */ } } }, 25000);
+  }
+
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && !open) { retryDelay = 700; connect(); }
   });
 
   function onMsg(s) {
-    if (s === '#host:up') { hostUp = true; updateBanner(); if (joined) hello(); return; }
+    if (s === '#pong') return;
+    if (s.indexOf('#room:') === 0) { onRoomLine(s.slice(6)); return; }
+    if (s === '#host:up') { hostUp = true; everUp = true; updateBanner(); if (joined) hello(); return; }
     if (s === '#host:down') { hostUp = false; updateBanner(); return; }
     var m;
     try { m = JSON.parse(s); } catch (e) { return; }
@@ -123,8 +141,9 @@
   var onResize = null;
 
   function drawTop() {
-    if (!joined) { $top.innerHTML = '<span></span><span>Couch Chaos</span>'; return; }
-    $top.innerHTML = '<span class="me"><span class="av">' + esc(profile.av) + '</span><span>' + esc(profile.name) + '</span></span><span>Couch Chaos</span>';
+    var title = 'Couch Chaos' + (ONLINE && ROOM ? ' · ' + esc(ROOM) : '');
+    if (!joined) { $top.innerHTML = '<span></span><span>' + title + '</span>'; return; }
+    $top.innerHTML = '<span class="me"><span class="av">' + esc(profile.av) + '</span><span>' + esc(profile.name) + '</span></span><span>' + title + '</span>';
   }
   function cleanup() {
     clearInterval(timerT);
@@ -176,6 +195,60 @@
     cleanup();
     cur = { kind: 'wait' };
     show('<div class="wait"><div class="e">' + esc(m.e || '⏳') + '</div><div class="m">' + esc(m.msg || '') + '</div><div class="s">' + esc(m.sub || '') + '</div></div>');
+  }
+
+  // ---- online: which room?
+  var ROOM_TEXT = {
+    none: "We couldn't find that room. Check the code on the TV and try again.",
+    full: 'That room is full.',
+    closed: 'That game has ended.',
+    bad: "That code doesn't look right.",
+    fast: 'Connection problem. Please try again.',
+    big: 'Connection problem. Please try again.'
+  };
+  function onRoomLine(what) {
+    if (what === 'ok') return;
+    if (!ONLINE) return;
+    if (what === 'none' && everUp) return; // the room is being set up again (the relay restarted): keep trying
+    leaveRoom(ROOM_TEXT[what] || 'Something went wrong. Please try again.');
+  }
+  function leaveRoom(msg) {
+    noRetry = true;
+    clearTimeout(retryT);
+    open = false;
+    hostUp = false;
+    try { if (ws) ws.close(); } catch (e) { /* ignore */ }
+    ROOM = '';
+    try { sessionStorage.removeItem('cc_room'); sessionStorage.removeItem('cc_joined'); } catch (e) { /* ignore */ }
+    joined = false;
+    $banner.className = '';
+    viewRoom(msg);
+  }
+  function viewRoom(err) {
+    cleanup();
+    cur = { kind: 'room' };
+    drawTop();
+    show('<div class="join"><div class="logo"><b>COUCH</b><i>CHAOS</i></div>' +
+      '<label>Room code</label><input id="rc" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code from the TV">' +
+      '<small>The TV shows a code like ABCDE when it is playing online.</small>' +
+      (err ? '<div class="roomerr" id="rerr">' + esc(err) + '</div>' : '') +
+      '<button class="big" id="goroom">Join this room</button></div>');
+    var inp = byId('rc');
+    function go() {
+      var v = inp.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      if (v.length < 4) { inp.focus(); return; }
+      ROOM = v;
+      sset('cc_room', ROOM);
+      noRetry = false;
+      retryDelay = 700;
+      $v.onclick = null;
+      drawTop();
+      viewJoin();
+      connect();
+    }
+    byId('goroom').onclick = go;
+    inp.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    inp.oninput = function () { inp.value = inp.value.toUpperCase(); };
   }
 
   function viewFull() {
@@ -504,7 +577,10 @@
 
   // ------------------------------------------------------------------ go
   drawTop();
-  if (joined) viewWait({ e: '⏳', msg: 'Joining…', sub: '' });
-  else viewJoin();
-  connect();
+  if (ONLINE && !ROOM) { viewRoom(''); }
+  else {
+    if (joined) viewWait({ e: '⏳', msg: 'Joining…', sub: '' });
+    else viewJoin();
+    connect();
+  }
 })();
