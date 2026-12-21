@@ -3,7 +3,7 @@
 A party game app for Android TV that kids and grown-ups play together. The TV shows the game; everyone
 plays on their own phone, iPad or tablet by scanning a QR code. Nothing to install on the phones.
 
-**Games**
+**The game: Telephone Doodle**
 
 - **Telephone Doodle**: everybody secretly gets a silly prompt and draws it. Then each player sees only the
   drawing of the person before them and guesses what it is. The TV reveals the drawing, the guess, and the
@@ -11,12 +11,9 @@ plays on their own phone, iPad or tablet by scanning a QR code. Nothing to insta
   shuffled every game (never your own, and never the same person two games running when there is a choice),
   and each player can **Skip** their idea once if it is too hard. There are over 2,300 family-friendly
   ideas, dealt from a shuffled deck the TV remembers, so nothing repeats until every one has been used.
-- **Act It Out**: the actor's phone shows a secret word, everybody else shouts guesses. Words match each
-  player's level (little ones, big kids, grown-ups). No points.
 
 **Music.** The TV plays original background music, a different tune for each part of the game (a bouncy menu,
-a ticking tune while drawing, a sneaky one for guessing and the reveal, a tense one for voting, a lively one
-for Act It Out, and a party tune with a fanfare for the winner). The last 10 seconds of a round speed the
+a ticking tune while drawing, a sneaky one for guessing and the reveal, a tense one for voting, and a party tune with a fanfare for the winner). The last 10 seconds of a round speed the
 music up. Press UP on the menu to reach the **Music** button: OK cycles Off, Quiet, Medium, Loud, and the
 choice is remembered. It is all made live by the TV (no audio files, nothing copyrighted); phones stay silent.
 
@@ -67,7 +64,7 @@ app knows a newer one exists.
 On the TV menu, press UP then LEFT to reach **🌐 Play online** and press OK. The TV opens a room with a 5 letter
 code and shows it next to the usual QR code. Phones anywhere open the relay address, type the code (or scan the
 second QR code) and join like any other phone. Phones on the home Wi-Fi keep working exactly as before, and both
-kinds can play in the same game. Telephone Doodle suits this well; Act It Out is charades, so it is best in one room.
+kinds can play in the same game.
 
 How: the TV keeps running the game. It also opens one outgoing connection to a small **relay** on Cloudflare, and
 phones that are not on the home Wi-Fi connect to that relay instead of to the TV. The relay only passes messages
@@ -104,10 +101,10 @@ The free Cloudflare plan is plenty for family games. To run the relay by hand: `
 - `app/src/main/java/.../GameServer.java` is a small HTTP + WebSocket server with no dependencies. It serves
   the pages and relays messages between the TV page (the "host") and the phones. It never looks inside the
   game messages. Only a connection from the TV itself (loopback) can become the host.
-- `app/src/main/assets/web/tv.js` is the whole game engine: menu, settings, Telephone Doodle, Act It Out.
+- `app/src/main/assets/web/tv.js` is the whole game engine: menu, settings, Telephone Doodle.
   Phones (`play.js`) are thin controllers that draw whatever view the host sends them, so the game rules
   live in one place.
-- `music.js` is a small synthesiser plus the seven tunes (chords, melody, bass and drum patterns written as
+- `music.js` is a small synthesiser plus the six tunes (chords, melody, bass and drum patterns written as
   plain data at the top of the file). To change a tune, edit its entry; `node tests/music.test.js` checks it
   still follows the rules (notes in key, sensible range, 16 steps a bar).
 - `prompts.js` holds the Telephone Doodle ideas. It is **generated** by `tools/make-prompts.py` from the text
@@ -150,6 +147,7 @@ node tests/deck.test.js         # the prompt list (family friendly, no duplicate
 node tests/music.test.js        # the tunes: notes in key, range, bar lengths (no audio needed)
 node tests/music.render.js      # plays every tune offline in Chrome: level, clipping, gaps; writes WAVs to /tmp/music
 node tests/e2e5.js              # the music on the TV: button, saved setting, right tune on every screen
+node tests/e2e7.js              # the Play again screen shows who is here; the same person never shows up twice
 node tests/relay.hub.test.mjs   # the online relay's room logic (no network needed)
 node tests/e2e6.js              # online play: TV + relay + phones, a whole game, the relay restarting (starts its own relay)
 node tests/relay.live.mjs URL   # checks a deployed relay (the deploy workflow runs this)

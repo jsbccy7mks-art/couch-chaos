@@ -1,6 +1,6 @@
 // End-to-end test: a real TV page + several real phone pages talking through the real GameServer.
 //   java -cp /tmp/ccdev DevMain app/src/main/assets/web 8080 &
-//   node tests/e2e.js [flow]      flow = doodle | act | timeouts | all (default)
+//   node tests/e2e.js [flow]      flow = doodle | timeouts | all (default)
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const fs = require('fs');
 
@@ -184,66 +184,6 @@ async function doodleFlow(browser) {
   return { tv, phones };
 }
 
-async function actFlow(browser, tv, phones) {
-  console.log('--- Act It Out, same 3 players');
-  await key(tv, 'right');
-  await key(tv, 'ok');
-  await until(async () => (await peek(tv)).scene === 'settings', 'act settings');
-  await key(tv, 'left'); // turns each: 2 -> 1
-  await tv.screenshot({ path: SHOTS + '/tv-settings-act.png' });
-  await key(tv, 'up'); // wraps to the start button
-  await key(tv, 'ok');
-  await until(async () => (await peek(tv)).scene === 'actIntro', 'first turn');
-  const total = (await peek(tv)).act.of;
-  ok(total === 3, 'one turn each for three players makes 3 turns (was ' + total + ')');
-  await tv.screenshot({ path: SHOTS + '/tv-act-intro.png' });
-
-  const seen = {};
-  for (let turn = 0; turn < total; turn++) {
-    await until(async () => { const a = (await peek(tv)).act; return a && a.idx === turn && a.phase === 'intro'; }, 'turn ' + turn + ' intro');
-    let actor = null;
-    await until(async () => {
-      for (let i = 0; i < 3; i++) if ((await phones[i].locator('#show').count()) > 0) { actor = i; return true; }
-      return false;
-    }, 'actor to see the Show button');
-    seen[actor] = (seen[actor] || 0) + 1;
-    if (turn === 0) await phones[actor].screenshot({ path: SHOTS + '/phone-actor-ready.png' });
-    await phones[actor].click('#show');
-    await until(async () => (await peek(tv)).scene === 'actRun', 'acting');
-    await phones[actor].waitForSelector('.word');
-    const w1 = await phones[actor].locator('.word').innerText();
-    if (turn === 0) {
-      await tv.screenshot({ path: SHOTS + '/tv-act-run.png' });
-      await phones[actor].screenshot({ path: SHOTS + '/phone-actor-word.png' });
-      const others = [0, 1, 2].filter((i) => i !== actor);
-      ok(!(await phones[others[0]].locator('body').innerText()).includes(w1.split('\n').pop()), 'the other players cannot see the secret word');
-      await phones[actor].click('#skip');
-      await sleep(400);
-      const w2 = await phones[actor].locator('.word').innerText();
-      ok(w1 !== w2, 'Skip gives a different word');
-      await phones[actor].click('#got');
-    } else if (turn === 1) {
-      // let the timer run out
-      await until(async () => (await peek(tv)).scene === 'actReveal', 'time to run out', 20000);
-    } else {
-      await phones[actor].click('#got');
-    }
-    await until(async () => (await peek(tv)).scene === 'actReveal', 'word reveal');
-    if (turn === 0) await tv.screenshot({ path: SHOTS + '/tv-act-reveal.png' });
-    const t = await tv.locator('#app').innerText();
-    ok(t.includes(turn === 1 ? "Time's up" : 'Got it'), 'turn ' + (turn + 1) + ' ends with ' + (turn === 1 ? "'Time's up'" : "'Got it'"));
-    if (turn === 1) await key(tv, 'ok');
-    else await phones[actor].click('#next');
-  }
-  ok(Object.keys(seen).length === 3, 'every player got a turn as actor');
-  await until(async () => (await peek(tv)).scene === 'actEnd', 'end of acting');
-  await tv.screenshot({ path: SHOTS + '/tv-act-end.png' });
-  await key(tv, 'right');
-  await key(tv, 'ok');
-  await until(async () => (await peek(tv)).scene === 'menu', 'menu again');
-  ok(true, 'game ends back at the menu');
-}
-
 async function timeoutFlow(browser) {
   console.log('--- timeouts and a player dropping out (2 players, one never plays)');
   const { tv, phones } = await newGameSetup(browser, 0.05, [{ name: 'Active', lvl: 'k' }, { name: 'Sleepy', lvl: 'k' }]);
@@ -268,8 +208,7 @@ async function timeoutFlow(browser) {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-background-networking', '--autoplay-policy=no-user-gesture-required'] });
   try {
     let st = null;
-    if (flow === 'doodle' || flow === 'all' || flow === 'act') st = await doodleFlow(browser);
-    if (flow === 'act' || flow === 'all') await actFlow(browser, st.tv, st.phones);
+    if (flow === 'doodle' || flow === 'all') st = await doodleFlow(browser);
     if (st) for (const pg of [st.tv].concat(st.phones)) await pg.context().close(); // keep flows independent
     if (flow === 'timeouts' || flow === 'all') await timeoutFlow(browser);
   } catch (e) {

@@ -66,10 +66,10 @@ function wav(samples, sr) {
   await new Promise((r) => setTimeout(r, 1200));
   let st = await page.evaluate(() => CC.Music.state());
   ok(st.running && st.track === 'menu', 'live: the menu tune plays (' + JSON.stringify(st) + ')');
-  await page.evaluate(() => CC.Music.play('act'));
+  await page.evaluate(() => CC.Music.play('guess'));
   await new Promise((r) => setTimeout(r, 600));
   st = await page.evaluate(() => CC.Music.state());
-  ok(st.track === 'act', 'live: it switches to another tune');
+  ok(st.track === 'guess', 'live: it switches to another tune');
   await page.evaluate(() => CC.Music.hurry(true));
   st = await page.evaluate(() => CC.Music.state());
   ok(st.tempo > 1, 'live: hurry speeds it up');
@@ -80,7 +80,7 @@ function wav(samples, sr) {
   ok(st.track === null && st.level === 0, 'live: level 0 stops the music');
   await page.evaluate(() => CC.Music.setLevel(2));
   st = await page.evaluate(() => CC.Music.state());
-  ok(st.track === 'act', 'live: turning it back on resumes the tune that was wanted');
+  ok(st.track === 'guess', 'live: turning it back on resumes the tune that was wanted');
   ok(errors.length === 0, 'no JavaScript errors' + (errors.length ? ': ' + errors.join('; ') : ''));
 
   await browser.close();

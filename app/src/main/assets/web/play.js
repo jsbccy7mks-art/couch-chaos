@@ -125,7 +125,6 @@
       case 'draw': viewDraw(m); break;
       case 'text': viewText(m); break;
       case 'timeup': onTimeup(m); break;
-      case 'actor': viewActor(m); break;
       case 'rev': viewRev(m); break;
       case 'vote': viewVote(m); break;
       case 'full': viewFull(); break;
@@ -520,33 +519,6 @@
     }
     clearInterval(timerT);
     viewWaitKeep({ e: '✅', msg: 'Sent!', sub: 'Waiting for the others…' });
-  }
-
-  // ---- Act It Out
-  function viewActor(m) {
-    cleanup();
-    cur = { kind: 'act', phase: m.phase };
-    if (m.phase === 'ready') {
-      show('<div class="actcard"><h2>🎭 Your turn!</h2><div class="shh">Turn ' + m.n + ' of ' + m.of + '</div>' +
-        '<div class="wait" style="flex:none"><div class="s">Make sure nobody else can see your screen, then tap the button. The timer starts straight away!</div></div>' +
-        '<button class="big" id="show">Show my word 👀</button></div>');
-      byId('show').onclick = function () { send({ t: 'act', a: 'ready' }); };
-    } else if (m.phase === 'acting') {
-      show('<div class="hdr"><div class="prompt" style="background:#fffdf5">🤫 Shhh! Act it out!</div><div class="pt" id="pt">' + Math.round(m.left) + '</div></div>' +
-        '<div class="actcard"><div class="word">' + (m.e ? '<span class="em">' + esc(m.e) + '</span>' : '') + esc(m.txt) + '</div>' +
-        (m.lvl === 'l' ? '<button id="say" class="yellow" style="font-size:24px">🔊 Read it to me</button>' : '') + '</div>' +
-        '<div class="btnrow"><button class="pink" id="skip">Skip ⏭️</button><button style="background:#2ee59d" id="got">Got it! ✅</button></div>');
-      startTimer(m.left);
-      byId('got').onclick = function () { send({ t: 'act', a: 'got' }); };
-      byId('skip').onclick = function () { send({ t: 'act', a: 'skip' }); };
-      var say = byId('say');
-      if (say) say.onclick = function () { speak(m.txt); };
-    } else {
-      show('<div class="actcard"><h2>' + (m.ok ? '🎉 Brilliant!' : '⏰ Time\'s up!') + '</h2><div class="shh">The word was</div>' +
-        '<div class="word">' + (m.e ? '<span class="em">' + esc(m.e) + '</span>' : '') + esc(m.txt) + '</div></div>' +
-        '<button class="big" id="next">Next turn ▶</button>');
-      byId('next').onclick = function () { send({ t: 'act', a: 'next' }); };
-    }
   }
 
   // ---- reveal and vote

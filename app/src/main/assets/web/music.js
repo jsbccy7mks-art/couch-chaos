@@ -74,17 +74,6 @@
       kick: 'o.o.....o.o.....', clap: '', hat: '', shk: '',
       lead: 'pluck', leadVel: 0.4
     },
-    // Lively and quick: Act It Out
-    act: {
-      level: 0.55, bpm: 132, root: 62, scale: MAJOR, chords: [0, 3, 4, 0, 5, 3, 4, 4],
-      melody: [
-        '7:3 r:1 7:2 4:2 7:3 r:1 9:2 7:2', '7:3 r:1 5:2 3:2 5:3 r:1 7:2 5:2', '8:3 r:1 6:2 4:2 6:3 r:1 8:2 6:2', '9:3 r:1 7:2 4:2 7:3 r:1 9:2 11:2',
-        '9:3 r:1 7:2 5:2 7:3 r:1 9:2 7:2', '7:3 r:1 5:2 3:2 5:3 r:1 7:2 5:2', '8:3 r:1 6:2 4:2 6:3 r:1 8:2 6:2', '8:2 r:2 8:2 r:2 8:2 6:2 4:4'
-      ],
-      bass: [[0, 'r', 2], [2, 'r', 2], [4, 'f', 2], [6, 'r', 2], [8, 'r', 2], [10, 'r', 2], [12, 'f', 2], [14, 'r', 2]], comp: [2, 6, 10, 14],
-      kick: 'x...x...x..xx...', clap: '....x.......x...', hat: '..x...x...x...x.', shk: 'ooooooooooooooo.',
-      lead: 'pluck', leadVel: 0.5
-    },
     // Party time: the winner
     win: {
       level: 0.68, bpm: 120, root: 60, scale: MAJOR, chords: [0, 3, 4, 0, 0, 3, 4, 0],

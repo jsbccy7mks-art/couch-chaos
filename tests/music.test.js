@@ -8,7 +8,7 @@ let failures = 0;
 function ok(cond, name) { console.log((cond ? 'PASS ' : 'FAIL ') + name); if (!cond) failures++; }
 const T = CC.Music.tracks;
 const names = Object.keys(T);
-ok(names.join() === 'menu,draw,guess,reveal,vote,act,win', 'the seven tunes exist: ' + names.join(', '));
+ok(names.join() === 'menu,draw,guess,reveal,vote,win', 'the six tunes exist: ' + names.join(', '));
 
 const mod7 = (d) => ((d % 7) + 7) % 7;
 for (const n of names) {
