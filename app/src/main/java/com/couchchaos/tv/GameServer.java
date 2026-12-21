@@ -243,6 +243,7 @@ public class GameServer {
         if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
         if (n.endsWith(".ico")) return "image/x-icon";
         if (n.endsWith(".woff2")) return "font/woff2";
+        if (n.endsWith(".woff")) return "font/woff";
         if (n.endsWith(".txt")) return "text/plain; charset=utf-8";
         return "application/octet-stream";
     }

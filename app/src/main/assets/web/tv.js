@@ -389,7 +389,16 @@
     scene = { name: name, data: data || {} };
     CC.Music.hurry(false);
     CC.Music.play(tuneFor(name));
+    if (name !== 'menu') seenChips = {};
     render();
+    enterAnim();
+  }
+  var enterT = null;
+  var seenChips = {}; // players already on the menu, so only a new one pops in
+  function enterAnim() {
+    $app.className = 'enter';
+    clearTimeout(enterT);
+    enterT = setTimeout(function () { $app.className = ''; }, 1000);
   }
   function render() {
     if (cancelReplay) { cancelReplay(); cancelReplay = null; }
@@ -543,7 +552,10 @@
           '<div class="ci">' + g.emoji + '</div><div class="ct">' + g.title + '</div><div class="cd">' + g.desc + '</div><div class="cn">2 to 8 players</div></div>';
       });
       var pl = '';
-      players.forEach(function (p) { pl += chipHtml(p); });
+      players.forEach(function (p) {
+        pl += chipHtml(p, !forScreen && !seenChips[p.pid] ? 'pop' : '');
+        if (!forScreen) seenChips[p.pid] = 1;
+      });
       var title = players.length === 0 ? 'Scan the code to join' : (players.length + ' of ' + MAXP + ' players' + (ready ? '' : ' · need at least ' + MINP));
       var verText = 'v' + appVersion();
       if (APP) verText += updateWaiting() ? ' · ⬆️ Update available' : ' · Check for updates';
@@ -820,6 +832,7 @@
       }
     });
     D.deadline = now() + maxSecs * 1000;
+    D.total = maxSecs * 1000;
     D.phase = 'run';
     go('dRun');
   }
@@ -871,24 +884,38 @@
       var draw = D.kind === 'draw';
       $app.innerHTML = '<div class="screen run"><div class="rnd">STEP ' + (D.step + 1) + ' OF ' + D.S + '</div>' +
         '<div class="big">' + (draw ? '🎨 Everyone, draw it!' : '🤔 Everyone, what is it?') + '</div>' +
-        '<div class="timer" id="tm">' + Math.max(0, Math.ceil((D.deadline - now()) / 1000)) + '</div>' +
-        '<div class="players" id="st"></div><div class="hint">👀 Look at your phone!</div></div>';
+        '<div class="timer" id="tmw"><svg class="ring" viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="44"/><circle class="arc" id="tarc" cx="50" cy="50" r="44"/></svg>' +
+        '<span id="tm">' + Math.max(0, Math.ceil((D.deadline - now()) / 1000)) + '</span></div>' +
+        '<div class="doneline" id="dn"></div><div class="players" id="st"></div><div class="hint">👀 Look at your phone!</div></div>';
       this.status();
+      this.ring();
+    },
+    ring: function () {
+      var arc = byId('tarc');
+      var tmw = byId('tmw');
+      if (!arc || !D) return;
+      var frac = D.total > 0 ? Math.max(0, Math.min(1, (D.deadline - now()) / D.total)) : 0;
+      arc.style.strokeDashoffset = (276.46 * (1 - frac)).toFixed(1);
+      if (tmw) {
+        var left = Math.max(0, Math.ceil((D.deadline - now()) / 1000));
+        tmw.className = 'timer' + (left <= 10 ? ' low' : (frac < 0.5 ? ' mid' : ''));
+      }
     },
     status: function () {
       var el = byId('st');
       if (!el || !D) return;
       var h = '';
-      D.ps.forEach(function (p) { h += chipHtml(p, D.sub[p.pid] ? 'done' : 'working', D.info[p.pid]); });
+      var nDone = 0;
+      D.ps.forEach(function (p) { if (D.sub[p.pid]) nDone++; h += chipHtml(p, D.sub[p.pid] ? 'done' : 'working', D.info[p.pid]); });
       el.innerHTML = h;
+      setText('dn', nDone === D.ps.length ? '✅ Everyone is finished!' : '✏️ ' + nDone + ' of ' + D.ps.length + ' finished');
     },
     tick: function () {
       if (!D || D.phase !== 'run') return;
       var ms = D.deadline - now();
       var left = Math.max(0, Math.ceil(ms / 1000));
       setText('tm', left);
-      var tm = byId('tm');
-      if (tm) tm.className = 'timer' + (left <= 10 ? ' low' : '');
+      this.ring();
       CC.Music.hurry(left <= 10 && left > 0);
       if (left <= 5 && left > 0 && D.lastBeep !== left) { D.lastBeep = left; beep(660, 0.1); }
       if (ms <= 0 && !D.timeupSent) {
@@ -943,10 +970,13 @@
       var it = seq[r.shown - 1];
       var st = D.info[ch.start];
       var stage;
-      if (it.k === 'prompt') stage = '<div class="who">The secret idea was…</div><div class="bubble prompt pop"><span class="em">' + it.e + '</span>' + esc(it.t) + '</div>';
-      else if (it.k === 'draw') stage = '<div class="who">' + itemWho(it) + ' drew a secret idea…</div><canvas id="stagecv" width="800" height="600"></canvas>';
-      else if (it.k === 'emoji') stage = '<div class="who">' + itemWho(it) + ' picked…</div><div class="bubble guess emojis pop">' + esc(it.t) + '</div>';
-      else stage = '<div class="who">' + itemWho(it) + ' guessed…</div><div class="bubble guess pop">“' + esc(it.t) + '”</div>';
+      // the drawing stays on screen next to what was made of it
+      function frameOf(i) { return seq[i] && seq[i].k === 'draw' ? '<div class="frame sm"><canvas width="800" height="600" data-th="' + i + '"></canvas></div>' : ''; }
+      function duo(i, bubble) { var f = frameOf(i); return f ? '<div class="duo">' + f + bubble + '</div>' : bubble; }
+      if (it.k === 'prompt') stage = '<div class="who">The secret idea was…</div>' + duo(0, '<div class="bubble prompt pop"><span class="em">' + it.e + '</span>' + esc(it.t) + '</div>');
+      else if (it.k === 'draw') stage = '<div class="who">' + itemWho(it) + ' drew a secret idea…</div><div class="frame"><canvas id="stagecv" width="800" height="600"></canvas></div>';
+      else if (it.k === 'emoji') stage = '<div class="who">' + itemWho(it) + ' picked…</div>' + duo(r.shown - 2, '<div class="bubble guess emojis pop">' + esc(it.t) + '</div>');
+      else stage = '<div class="who">' + itemWho(it) + ' guessed…</div>' + duo(r.shown - 2, '<div class="bubble guess pop">“' + esc(it.t) + '”</div>');
       var summary = '';
       if (r.shown === seq.length) {
         summary = '<div class="summary">' + itemWho(ch.items[2]) + ' thought it was <b>' + esc(lastLabel(ch.items[2])) + '</b> · it was really <b>' + esc(ch.items[0].t) + '</b></div>';

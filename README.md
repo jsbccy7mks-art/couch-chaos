@@ -128,6 +128,13 @@ The free Cloudflare plan is plenty for family games. To run the relay by hand: `
 - If the TV page restarts, phones reconnect by themselves. If a phone refreshes, it rejoins as the same player
   and picks up the current step.
 
+- The look is "doodle and stickers": cream paper cards with marker outlines and tape, floating doodles
+  behind everything (the `#bg` layer, only CSS transforms so cheap TVs cope), a draining ring for the timer,
+  and screens that pop in. It is all in the "DOODLE THEME" section at the end of `tv.css` and `play.css`
+  (the shape pictures are inline SVGs). The two fonts live in `fonts/`: Archivo Black for titles and Comic
+  Relief for everything else, both trimmed to Latin letters, both under the SIL Open Font License (the
+  licences sit next to them). Anything outside those letters falls back to the system font.
+
 Adding a game means adding a scene to `tv.js`, a view to `play.js`, and an entry to the menu.
 
 ## Working on it without a TV
@@ -156,6 +163,7 @@ node tests/music.test.js        # the tunes: notes in key, range, bar lengths (n
 node tests/music.render.js      # plays every tune offline in Chrome: level, clipping, gaps; writes WAVs to /tmp/music
 node tests/e2e5.js              # the music on the TV: button, saved setting, right tune on every screen
 node tests/e2e7.js              # the Play again screen shows who is here; the same person never shows up twice
+node tests/shots.js 4 new        # not a test: pictures of every screen of a whole game, TV and phone, in /tmp/shots
 node tests/e2e8.js              # a second TV joins a room, shows the game and its remote works (starts a relay and a second TV server)
 node tests/relay.hub.test.mjs   # the online relay's room logic (no network needed)
 node tests/e2e6.js              # online play: TV + relay + phones, a whole game, the relay restarting (starts its own relay)

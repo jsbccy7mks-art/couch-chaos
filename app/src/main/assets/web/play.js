@@ -137,6 +137,7 @@
   var cur = { kind: 'none' };
   var timerT = null;
   var endAt = 0;
+  var totalMs = 0;
   var onResize = null;
 
   function drawTop() {
@@ -153,8 +154,12 @@
   function show(html) { $v.innerHTML = html; }
   window.addEventListener('resize', function () { if (onResize) onResize(); });
 
-  function startTimer(secs) {
+  function ptHtml(n) {
+    return '<div class="ptw" id="ptw"><svg class="ring" viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="44"/><circle class="arc" id="parc" cx="50" cy="50" r="44"/></svg><div class="pt" id="pt">' + n + '</div></div>';
+  }
+  function startTimer(secs, total) {
     endAt = Date.now() + secs * 1000;
+    totalMs = (total || secs) * 1000;
     clearInterval(timerT);
     timerT = setInterval(tickTimer, 250);
     tickTimer();
@@ -164,7 +169,11 @@
     var el = byId('pt');
     if (el) {
       if (el.textContent !== String(left)) el.textContent = left;
-      el.className = 'pt' + (left <= 10 ? ' low' : '');
+      var frac = totalMs > 0 ? Math.max(0, Math.min(1, (endAt - Date.now()) / totalMs)) : 0;
+      var arc = byId('parc');
+      if (arc) arc.style.strokeDashoffset = (276.46 * (1 - frac)).toFixed(1);
+      var w = byId('ptw');
+      if (w) w.className = 'ptw' + (left <= 10 ? ' low' : (frac < 0.5 ? ' mid' : ''));
     }
     if (left <= 0) {
       clearInterval(timerT);
@@ -336,7 +345,7 @@
       var d = 6 + i * 8;
       sizes += '<button class="sz" data-s="' + i + '"><i style="width:' + d + 'px;height:' + d + 'px"></i></button>';
     });
-    show('<div class="hdr">' + prompt + '<div class="pt" id="pt">' + Math.round(m.left || m.secs) + '</div></div>' +
+    show('<div class="hdr">' + prompt + ptHtml(Math.round(m.left || m.secs)) + '</div>' +
       '<div class="boardwrap" id="bw"><canvas class="board" id="cv"></canvas>' +
       '<div class="tools" id="tl"><div class="cols" id="cols">' + cols + '</div><div class="row2">' + sizes +
       '<button class="rub" data-c="' + CC.RUBBER + '">🧽</button><button id="undo">↩️</button><button id="clear">🗑️</button></div></div></div>' +
@@ -344,7 +353,7 @@
     var cv = byId('cv');
     onResize = function () { fitCanvas('bw', cv, cur.strokes, 'tl'); };
     onResize();
-    startTimer(m.left || m.secs);
+    startTimer(m.left || m.secs, m.secs);
     var say = byId('say');
     if (say) say.onclick = function () { speak(m.txt); };
     // One skip per game: swaps the idea for a new one (the TV sends a fresh drawing screen back).
@@ -477,12 +486,12 @@
     } else {
       input = '<div class="ans"><input id="ans" maxlength="60" autocomplete="off" autocapitalize="sentences" placeholder="What is it?"></div>';
     }
-    show('<div class="hdr"><div class="prompt">🤔 What is this a drawing of?</div><div class="pt" id="pt">' + Math.round(m.left || m.secs) + '</div></div>' +
+    show('<div class="hdr"><div class="prompt">🤔 What is this a drawing of?</div>' + ptHtml(Math.round(m.left || m.secs)) + '</div>' +
       '<div class="peek" id="pk"><canvas id="cv"></canvas></div>' + input + '<button class="big" id="done">Done ✓</button>');
     var cv = byId('cv');
     onResize = function () { fitCanvas('pk', cv, m.strokes || []); };
     onResize();
-    startTimer(m.left || m.secs);
+    startTimer(m.left || m.secs, m.secs);
     if (m.emoji) {
       var picked = byId('picked');
       var draw = function () {

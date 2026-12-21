@@ -17,7 +17,7 @@ const { WebSocketServer } = require(process.env.WS_PATH || '/opt/npm-tools/node_
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pub = path.join(here, '..', 'public');
 const port = Number(process.argv[2] || 8787);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8' };
 const ROOM = /^[A-Z0-9]{4,8}$/;
 
 const rooms = new Map();

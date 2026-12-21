@@ -61,8 +61,6 @@ button:disabled { opacity: 0.5; }
 .prompt.bigemoji { font-size: 44px; }
 .prompt .skip { position: absolute; left: 6px; top: 6px; font-size: 15px; padding: 2px 8px; border-radius: 12px; box-shadow: none; border-width: 2px; }
 .prompt .say { position: absolute; right: 6px; top: 6px; font-size: 18px; padding: 2px 8px; border-radius: 12px; box-shadow: none; border-width: 2px; }
-.pt { flex: none; width: 58px; height: 58px; border-radius: 50%; background: #fffdf5; color: #0d0720; border: 3px solid #0d0720; display: flex; align-items: center; justify-content: center; font-size: 26px; }
-.pt.low { background: #ff5c5c; color: #fff; }
 
 /* drawing */
 .boardwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
@@ -97,3 +95,86 @@ canvas.board { background: #fffdf5; border: 4px solid #0d0720; border-radius: 12
 .opts .no { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #ff4fa3; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; }
 .opts .tx { min-width: 0; }
 .vt { text-align: center; font-size: 26px; margin: 4px 0 12px; text-shadow: 2px 2px 0 #0d0720; flex: none; }
+
+/* =====================================================================
+   DOODLE THEME: paper stickers, marker outlines, floating doodles (matches the TV).
+   Fonts live in fonts/ (Archivo Black for titles, Comic Relief for the rest, both OFL licensed).
+   ===================================================================== */
+@font-face { font-family: "CC Title"; src: url(fonts/title.woff) format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "CC Title"; src: url(fonts/title.woff) format("woff"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "CC Title"; src: url(fonts/title.woff) format("woff"); font-weight: 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "CC Body"; src: url(fonts/body.woff) format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "CC Body"; src: url(fonts/body.woff) format("woff"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "CC Body"; src: url(fonts/body.woff) format("woff"); font-weight: 900; font-style: normal; font-display: swap; }
+body { font-family: "CC Body", "sans-serif-black", "Arial Black", "Trebuchet MS", system-ui, -apple-system, sans-serif; }
+.join .logo, .wait .m, button.big, .vt, .pt, .opts .no, .join label { font-family: "CC Title", "sans-serif-black", "Arial Black", "Trebuchet MS", system-ui, -apple-system, sans-serif; font-weight: 400; }
+
+#bg { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background-image: radial-gradient(rgba(185, 168, 238, 0.17) 1.5px, transparent 2px); background-size: 26px 26px; }
+.dd { position: absolute; display: block; background-repeat: no-repeat; background-size: contain; opacity: 0.3; animation: bob 15s ease-in-out infinite alternate; }
+.dd:nth-child(2n) { animation-name: bob2; animation-duration: 19s; }
+.dd:nth-child(3n) { animation-duration: 23s; animation-delay: -7s; }
+@keyframes bob { from { transform: translate3d(0, 0, 0) rotate(-10deg); } to { transform: translate3d(10px, -16px, 0) rotate(12deg); } }
+@keyframes bob2 { from { transform: translate3d(0, 0, 0) rotate(8deg); } to { transform: translate3d(-12px, 12px, 0) rotate(-14deg); } }
+@keyframes pop { 0% { transform: scale(0.7); opacity: 0; } 70% { transform: scale(1.05); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pulse { to { transform: scale(1.1); } }
+@keyframes bobE { from { transform: rotate(-6deg); } to { transform: rotate(6deg) translateY(-4px); } }
+#top, #v, #banner { position: relative; z-index: 2; }
+#banner { position: fixed; }
+#v > * { animation: pop 0.35s; }
+
+/* paper stickers */
+button { border-radius: 16px 18px 15px 19px / 19px 15px 18px 16px; }
+button.big { font-size: 22px; letter-spacing: 0.3px; }
+.join input { border-radius: 14px 16px 13px 17px / 17px 13px 16px 14px; }
+.join .logo { text-shadow: 0 -4px 0 #fffdf5, 4px 0 0 #fffdf5, 0 4px 0 #fffdf5, -4px 0 0 #fffdf5, 3px 3px 0 #fffdf5, -3px 3px 0 #fffdf5, 3px -3px 0 #fffdf5, -3px -3px 0 #fffdf5, 7px 8px 0 #0d0720; -webkit-text-stroke: 2px #0d0720; paint-order: stroke fill; padding: 8px 0; }
+.wait .e { display: inline-block; animation: bobE 2.4s ease-in-out infinite alternate; }
+.wait .m { text-shadow: 3px 3px 0 #0d0720; }
+.prompt { border-radius: 16px 19px 15px 20px / 19px 15px 20px 16px; box-shadow: 0 0 0 3px #fffdf5, 4px 5px 0 3px #0d0720; margin: 3px; transform: rotate(-0.6deg); }
+.prompt::before { content: ""; position: absolute; top: -13px; left: 50%; width: 64px; height: 18px; margin-left: -32px; background: rgba(255, 140, 61, 0.85); transform: rotate(-3deg);
+  clip-path: polygon(0 0, 100% 0, 97% 25%, 100% 50%, 97% 75%, 100% 100%, 0 100%, 3% 75%, 0 50%, 3% 25%); }
+canvas.board, .peek canvas { border-radius: 10px 12px 9px 13px / 13px 9px 12px 10px; box-shadow: 4px 5px 0 #0d0720; }
+.picked { border-radius: 16px 18px 15px 19px / 19px 15px 18px 16px; }
+.opts button { border-radius: 16px 18px 15px 19px / 19px 15px 18px 16px; }
+.opts button:nth-child(odd) { transform: rotate(-0.4deg); }
+.opts button:nth-child(even) { transform: rotate(0.4deg); }
+.opts button:active { transform: translateY(3px); }
+
+/* the timer is a ring that drains */
+.ptw { position: relative; flex: none; width: 66px; height: 66px; border-radius: 50%; background: #fffdf5; border: 3px solid #0d0720; box-shadow: 0 0 0 3px #fffdf5, 3px 4px 0 3px #0d0720; margin-right: 3px; }
+.ptw .ring { position: absolute; left: 3px; top: 3px; width: 54px; height: 54px; transform: rotate(-90deg); }
+.ptw .ring circle { fill: none; stroke-width: 11; }
+.ptw .ring .trk { stroke: #e7defb; }
+.ptw .ring .arc { stroke: #2ee59d; stroke-linecap: round; stroke-dasharray: 276.5; transition: stroke-dashoffset 0.3s linear, stroke 0.3s; }
+.ptw.mid .ring .arc { stroke: #ffb43f; }
+.ptw.low .ring .arc { stroke: #ff5c5c; }
+.ptw.low { background: #fff0f0; animation: pulse 0.5s infinite alternate; }
+.pt { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 25px; color: #0d0720; }
+.ptw.low .pt { color: #d6203a; }
+
+/* drawing: bigger tools, spread over the space */
+.boardwrap { justify-content: space-evenly; gap: 6px; }
+.cols { gap: 4px; }
+.cols button { width: 36px; height: 36px; }
+.tools { gap: 14px; }
+.tools .row2 { gap: 9px; }
+.tools .row2 button { height: 52px; min-width: 52px; font-size: 22px; }
+.tools .row2 button.sz { width: 52px; }
+@media (max-width: 380px) { .cols button { width: 32px; height: 32px; } .tools .row2 button { height: 46px; min-width: 46px; } .tools .row2 button.sz { width: 46px; } }
+.dd.bolt-c { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%2321d4fd%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M38 5 L14 36 H30 L25 59 L50 26 H34 Z%22/%3E%3C/svg%3E"); }
+.dd.bolt-p { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23ff4fa3%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M38 5 L14 36 H30 L25 59 L50 26 H34 Z%22/%3E%3C/svg%3E"); }
+.dd.heart-p { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23ff4fa3%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M32 54 C10 38 8 20 20 14 C27 10 32 16 32 20 C32 16 37 10 44 14 C56 20 54 38 32 54 Z%22/%3E%3C/svg%3E"); }
+.dd.heart-y { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23ffd23f%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M32 54 C10 38 8 20 20 14 C27 10 32 16 32 20 C32 16 37 10 44 14 C56 20 54 38 32 54 Z%22/%3E%3C/svg%3E"); }
+.dd.plus-c { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%2321d4fd%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M32 10 V54 M10 32 H54%22/%3E%3C/svg%3E"); }
+.dd.plus-g { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%232ee59d%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M32 10 V54 M10 32 H54%22/%3E%3C/svg%3E"); }
+.dd.ring-g { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%232ee59d%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2220%22/%3E%3C/svg%3E"); }
+.dd.ring-p { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23ff4fa3%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2220%22/%3E%3C/svg%3E"); }
+.dd.squig-c { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%2321d4fd%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 32 Q12 12 20 32 T36 32 T52 32 T62 32%22/%3E%3C/svg%3E"); }
+.dd.squig-y { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23ffd23f%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 32 Q12 12 20 32 T36 32 T52 32 T62 32%22/%3E%3C/svg%3E"); }
+.dd.star-c { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%2321d4fd%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M32 6 L39 25 L59 26 L43 38 L49 58 L32 46 L15 58 L21 38 L5 26 L25 25 Z%22/%3E%3C/svg%3E"); }
+.dd.star-p { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23ff4fa3%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M32 6 L39 25 L59 26 L43 38 L49 58 L32 46 L15 58 L21 38 L5 26 L25 25 Z%22/%3E%3C/svg%3E"); }
+.dd.star-y { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23ffd23f%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M32 6 L39 25 L59 26 L43 38 L49 58 L32 46 L15 58 L21 38 L5 26 L25 25 Z%22/%3E%3C/svg%3E"); }
+.dd.tri-g { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%232ee59d%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M32 10 L56 52 L8 52 Z%22/%3E%3C/svg%3E"); }
+.dd.zig-c { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%2321d4fd%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 44 L16 20 L28 44 L40 20 L52 44 L62 20%22/%3E%3C/svg%3E"); }
+.dd.zig-y { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23ffd23f%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 44 L16 20 L28 44 L40 20 L52 44 L62 20%22/%3E%3C/svg%3E"); }
+.join input { font-size: 20px; }
