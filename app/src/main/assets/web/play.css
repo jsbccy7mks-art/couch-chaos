@@ -178,3 +178,13 @@ canvas.board, .peek canvas { border-radius: 10px 12px 9px 13px / 13px 9px 12px 1
 .dd.zig-c { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%2321d4fd%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 44 L16 20 L28 44 L40 20 L52 44 L62 20%22/%3E%3C/svg%3E"); }
 .dd.zig-y { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 fill=%22none%22 stroke=%22%23ffd23f%22 stroke-width=%225%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 44 L16 20 L28 44 L40 20 L52 44 L62 20%22/%3E%3C/svg%3E"); }
 .join input { font-size: 20px; }
+
+/* a phone on its side (or a tiny window): the page scrolls, so the tools and Done are always reachable */
+@media (max-height: 480px) {
+  #v { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .boardwrap { flex: none; justify-content: flex-start; }
+  .peek { flex: none; max-height: none; }
+  .emo { flex: none; max-height: 200px; }
+  .hdr, .tools, .ans, .picked, #done, .btnrow { flex-shrink: 0; }
+  .opts { flex: 1 0 auto; overflow: visible; }
+}

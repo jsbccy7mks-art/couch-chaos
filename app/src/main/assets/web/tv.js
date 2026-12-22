@@ -845,7 +845,8 @@
   function onSubmit(p, m) {
     if (!D || D.phase !== 'run' || m.step !== D.step) return;
     var pi = D.ps.indexOf(p);
-    if (pi < 0 || D.sub[p.pid]) return;
+    if (pi >= 0 && D.sub[p.pid]) { sendView(p, { t: 'wait', e: '✅', msg: 'Sent!', sub: 'Waiting for the others…' }); return; } // a repeat from a phone that missed our reply
+    if (pi < 0) return;
     var ch = D.chains[chainIndex(pi, D.step)];
     if (D.kind === 'draw') {
       ch.items.push({ k: 'draw', by: p.pid, strokes: CC.sanitizeStrokes(m.d) });
@@ -1031,7 +1032,8 @@
   function onVote(p, m) {
     if (!D || D.phase !== 'vote') return;
     var i = m.i | 0;
-    if (D.ps.indexOf(p) < 0 || i < 0 || i >= D.N || D.votes[p.pid] !== undefined) return;
+    if (D.ps.indexOf(p) < 0 || i < 0 || i >= D.N) return;
+    if (D.votes[p.pid] !== undefined) { sendView(p, { t: 'wait', e: '🗳️', msg: 'Vote counted!', sub: 'Waiting for the others…' }); return; } // a repeat
     D.votes[p.pid] = i;
     sendView(p, { t: 'wait', e: '🗳️', msg: 'Vote counted!', sub: 'Waiting for the others…' });
     setText('vc', voteCountText());

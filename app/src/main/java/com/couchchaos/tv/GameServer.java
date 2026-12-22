@@ -374,6 +374,7 @@ public class GameServer {
 
     private void onText(WsConn c, String text) {
         if (c.pid != null) {
+            if ("#ping".equals(text)) { c.sendText("#pong"); return; } // the phone checking that the connection is alive
             WsConn h = host;
             if (h != null) h.sendText("M|" + c.pid + "|" + text);
             return;

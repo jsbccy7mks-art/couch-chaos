@@ -52,14 +52,22 @@
   var hostUp = false;
   var retryDelay = 700;
   var retryT = null;
+  var lastRx = 0;          // when anything last came back from the TV side (a pong counts)
+  var lastPing = 0;
+  var hiddenAt = 0;
+  var outbox = null;       // the one tap that must get through (Done or a vote): { m, kind, step, at, last, tries }
+  var PING_MS = ONLINE ? 6000 : 3000;
+  var DEAD_MS = PING_MS * 3;
 
   function updateBanner() {
     var msg = noRetry ? '' : (!open ? 'Reconnecting…' : (!hostUp ? 'Waiting for the TV…' : ''));
     $banner.textContent = msg;
     $banner.className = msg ? 'show' : '';
   }
+  var lastConnectAt = 0;
   function connect() {
     clearTimeout(retryT);
+    lastConnectAt = Date.now();
     var sock;
     try {
       sock = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?role=player' +
@@ -69,11 +77,12 @@
     sock.onopen = function () {
       if (sock !== ws) return;
       open = true;
+      lastRx = Date.now();
       retryDelay = 700;
       updateBanner();
       if (joined) hello();
     };
-    sock.onmessage = function (ev) { if (sock === ws) onMsg(String(ev.data)); };
+    sock.onmessage = function (ev) { if (sock === ws) { lastRx = Date.now(); onMsg(String(ev.data)); } };
     sock.onclose = function () {
       if (sock !== ws) return;
       open = false;
@@ -97,13 +106,53 @@
   }
   function hello() { send({ t: 'hello', name: profile.name, av: profile.av, lvl: profile.lvl }); }
 
-  if (ONLINE) {
-    setInterval(function () { if (open && ws) { try { ws.send('#ping'); } catch (e) { /* ignore */ } } }, 25000);
+  // A phone that slept (or lost its wifi for a moment) can be left holding a connection that looks open but is dead.
+  // So: ping the TV all the time, and if nothing comes back, throw the connection away and make a new one.
+  function dropSocket() {
+    var old = ws;
+    open = false;
+    hostUp = false;
+    ws = null;
+    updateBanner();
+    try { if (old) { old.onclose = null; old.onmessage = null; old.close(); } } catch (e) { /* already gone */ }
+    retryDelay = 700;
+    connect();
   }
+  // Done and votes are never thrown away: they are kept and re-sent until the TV says it has them.
+  function sendReliable(m, kind) {
+    outbox = { m: m, kind: kind, step: m.step, at: Date.now(), last: 0, tries: 0 };
+    flushOutbox(true);
+  }
+  function flushOutbox(force) {
+    if (!outbox) return;
+    var now = Date.now();
+    if (!force && now - outbox.last < 1500) return;
+    if (outbox.tries >= 80) { outbox = null; return; }
+    if (open && ws && send(outbox.m)) { outbox.tries++; outbox.last = now; }
+  }
+  setInterval(function () {
+    if (document.hidden) return;
+    var now = Date.now();
+    if (open && ws) {
+      var quiet = now - lastRx;
+      // nothing back for ages, or a tap that has been waiting a while with nothing heard either: the connection is dead
+      if (quiet > DEAD_MS || (outbox && now - outbox.at > 4000 && quiet > PING_MS + 1500)) { dropSocket(); return; }
+      if (now - lastPing >= PING_MS) { lastPing = now; try { ws.send('#ping'); } catch (e) { /* the watchdog will notice */ } }
+    } else if (!noRetry && lastConnectAt && now - lastConnectAt > 8000) {
+      connect(); // an attempt that has hung (or a retry that never fired)
+    }
+    flushOutbox(false);
+  }, 1000);
 
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && !open) { retryDelay = 700; connect(); }
-  });
+  function wake() {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (!open) { retryDelay = 700; connect(); }
+    else if (hiddenAt && Date.now() - hiddenAt > 3000) dropSocket(); // the phone may have killed it while it slept
+    hiddenAt = 0;
+  }
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('pageshow', function (e) { if (e && e.persisted && open) dropSocket(); });
+  window.addEventListener('online', function () { if (!open) { retryDelay = 700; connect(); } });
 
   function onMsg(s) {
     if (s === '#pong') return;
@@ -113,6 +162,12 @@
     var m;
     try { m = JSON.parse(s); } catch (e) { return; }
     if (!m || !m.t) return;
+    if (outbox) {
+      // the TV re-sends the current screen after a reconnect: while our tap is still on its way, keep waiting and send it again now
+      if ((m.t === 'draw' || m.t === 'text') && outbox.kind === 'submit' && m.step === outbox.step) { flushOutbox(true); return; }
+      if (m.t === 'vote' && outbox.kind === 'vote') { flushOutbox(true); return; }
+      if (m.t === 'wait' || m.t === 'rev' || m.t === 'vote' || m.t === 'draw' || m.t === 'text' || m.t === 'full' || m.t === 'rejoin') outbox = null; // the TV has moved on: it got it
+    }
     switch (m.t) {
       case 'me':
         profile.av = m.av;
@@ -320,6 +375,10 @@
     cv.style.height = '1px';
     var reserve = reserveId && byId(reserveId) ? byId(reserveId).offsetHeight + 12 : 0;
     var w = Math.floor(Math.min(bw.clientWidth - 8, (bw.clientHeight - reserve - 8) * 4 / 3));
+    if (window.innerHeight < 480) {
+      // a phone on its side (or a tiny window): not enough height for everything, so the page scrolls and the board gets a fair size
+      w = Math.floor(Math.min(bw.clientWidth - 8, Math.max(170, window.innerHeight - 120) * 4 / 3));
+    }
     if (w < 60) w = 60;
     var h = Math.floor(w * 3 / 4);
     var dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -331,8 +390,11 @@
   }
 
   function viewDraw(m) {
+    // the TV sends the same screen again after a reconnect: keep what has been drawn so far
+    var again = cur && cur.kind === 'draw' && cur.step === m.step && cur.txt === m.txt && !cur.submitted;
+    var keep = again ? cur : null;
     cleanup();
-    cur = { kind: 'draw', step: m.step, submitted: false, strokes: [], colour: 0, size: 1, active: null, clearArmed: false };
+    cur = { kind: 'draw', step: m.step, txt: m.txt, submitted: false, strokes: keep ? keep.strokes : [], colour: keep ? keep.colour : 0, size: keep ? keep.size : 1, active: null, clearArmed: false };
     var prompt;
     if (m.big) prompt = '<div class="prompt bigemoji">' + esc(m.txt) + '</div>';
     else prompt = '<div class="prompt">' + (m.e ? '<span class="em">' + esc(m.e) + '</span>' : '') + esc(m.txt) + (m.skip ? '<button class="skip" id="skip">🔄 Skip</button>' : '') + '<button class="say" id="say">🔊</button></div>';
@@ -460,12 +522,10 @@
     if (cur.kind !== 'draw' || cur.submitted) return;
     cur.submitted = true;
     cur.active = null;
-    if (!send({ t: 'submit', step: cur.step, d: cur.strokes })) {
-      cur.submitted = false; // connection blip: let them tap Done again
-      return;
-    }
     clearInterval(timerT);
-    viewWaitKeep({ e: '✅', msg: 'Sent!', sub: 'Waiting for the others…' });
+    // kept and re-sent until the TV confirms, even if the connection is down right now
+    sendReliable({ t: 'submit', step: cur.step, d: cur.strokes }, 'submit');
+    viewWaitKeep({ e: '⏳', msg: 'Sending…', sub: 'Getting it to the TV' });
   }
   // like viewWait, but keeps `cur` so a late "timeup" from the TV is ignored cleanly
   function viewWaitKeep(m) {
@@ -476,8 +536,11 @@
 
   // ---- guessing
   function viewText(m) {
+    var again = cur && cur.kind === 'text' && cur.step === m.step && !cur.submitted;
+    var prevPicked = again ? cur.picked : [];
+    var prevVal = again && byId('ans') ? byId('ans').value : '';
     cleanup();
-    cur = { kind: 'text', step: m.step, submitted: false, emoji: !!m.emoji, picked: [] };
+    cur = { kind: 'text', step: m.step, submitted: false, emoji: !!m.emoji, picked: prevPicked };
     var input;
     if (m.emoji) {
       var grid = '';
@@ -506,8 +569,10 @@
           draw();
         }
       };
+      if (cur.picked.length) draw();
     } else {
       var ans = byId('ans');
+      if (prevVal) ans.value = prevVal;
       ans.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitText(false); } });
     }
     byId('done').onclick = function () { submitText(false); };
@@ -522,12 +587,9 @@
       return;
     }
     cur.submitted = true;
-    if (!send({ t: 'submit', step: cur.step, d: d })) {
-      cur.submitted = false;
-      return;
-    }
     clearInterval(timerT);
-    viewWaitKeep({ e: '✅', msg: 'Sent!', sub: 'Waiting for the others…' });
+    sendReliable({ t: 'submit', step: cur.step, d: d }, 'submit');
+    viewWaitKeep({ e: '⏳', msg: 'Sending…', sub: 'Getting it to the TV' });
   }
 
   // ---- reveal and vote
@@ -552,7 +614,8 @@
       while (t && t.tagName !== 'BUTTON' && t !== this) t = t.parentNode;
       if (!t || t === this || cur.done) return;
       cur.done = true;
-      send({ t: 'vote', i: +t.getAttribute('data-i') });
+      sendReliable({ t: 'vote', i: +t.getAttribute('data-i') }, 'vote');
+      viewWait({ e: '⏳', msg: 'Sending your vote…', sub: 'Getting it to the TV' });
     };
   }
 
