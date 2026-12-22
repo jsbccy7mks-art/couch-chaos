@@ -164,6 +164,7 @@ node tests/music.render.js      # plays every tune offline in Chrome: level, cli
 node tests/e2e5.js              # the music on the TV: button, saved setting, right tune on every screen
 node tests/e2e7.js              # the Play again screen shows who is here; the same person never shows up twice
 node tests/shots.js 4 new        # not a test: pictures of every screen of a whole game, TV and phone, in /tmp/shots
+node tests/shots-menu.js seats     # not a test: pictures of the TV menu with 0, 1, 3 and 8 players (the seat board)
 node tests/e2e8.js              # a second TV joins a room, shows the game and its remote works (starts a relay and a second TV server)
 node tests/relay.hub.test.mjs   # the online relay's room logic (no network needed)
 node tests/e2e6.js              # online play: TV + relay + phones, a whole game, the relay restarting (starts its own relay)

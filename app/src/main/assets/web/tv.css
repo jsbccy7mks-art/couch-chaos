@@ -349,3 +349,26 @@ h1 { text-shadow: 0.35rem 0.4rem 0 #0d0720; }
 .menu .players-box .chip .av { width: 2.8rem; height: 2.8rem; font-size: 2rem; }
 .cards > .card:only-child .ci { white-space: nowrap; }
 .mus.focus, .ver.focus { animation: none; } /* the little top-bar pills stay still */
+
+/* ---- menu: the seat board (joined players fill the seats, the others wait as dashed "?" seats) ---- */
+.menu .players-box { margin-top: 2.4rem; }
+.menu .players-box .players { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 5.4rem; gap: 1.3rem 1.2rem; }
+.menu .players-box .seat { min-width: 0; }
+.menu .players-box .seat .chip { width: 100%; height: 100%; max-width: none; box-sizing: border-box; margin: 0; font-size: 1.35rem; line-height: 1.05; padding: 0 0.7rem 0 0.5rem; }
+.menu .players-box .seat .chip .av { width: 3.5rem; height: 3.5rem; font-size: 2.4rem; }
+.menu .players-box .seat .chip .nm { min-width: 0; white-space: normal; word-break: break-word; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.menu .players-box .seat .chip .lv { display: none; }
+.menu .players-box .seat.empty { display: flex; align-items: center; gap: 0.7rem; box-sizing: border-box; padding: 0 0.7rem 0 0.5rem; border: 0.3rem dashed rgba(185, 168, 238, 0.38); border-radius: 3rem; color: rgba(185, 168, 238, 0.7); font-size: 1.3rem; font-weight: 700; }
+.menu .players-box .seat.empty .av { width: 3.5rem; height: 3.5rem; flex: none; box-sizing: border-box; border: 0.25rem dashed rgba(185, 168, 238, 0.42); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+.menu .players-box .seat.empty .nm { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.menu .players-box .seat.empty.need { border-color: rgba(255, 210, 63, 0.55); color: rgba(255, 210, 63, 0.85); }
+.menu .players-box .seat.empty.need .av { border-color: rgba(255, 210, 63, 0.6); }
+/* a slightly taller game card */
+.cards > .card:only-child { padding: 2.3rem 2.6rem; }
+.cards > .card:only-child .cd { font-size: 1.7rem; }
+.cards > .card:only-child .cn { font-size: 1.4rem; padding: 0.4rem 1.3rem; }
+.menu .players-box .seat .chip { font-size: 1.25rem; padding: 0 0.5rem 0 0.45rem; gap: 0.5rem; }
+.menu .players-box .seat .chip .av, .menu .players-box .seat.empty .av { width: 3.2rem; height: 3.2rem; font-size: 2.2rem; }
+.menu .players-box .seat.empty { padding: 0 0.5rem 0 0.45rem; gap: 0.5rem; }
+.cards > .card:only-child { padding: 2.3rem 2.2rem; }
+.cards > .card:only-child .ct { font-size: 3rem; }

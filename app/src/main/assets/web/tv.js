@@ -551,12 +551,18 @@
         cards += '<div class="card c' + i + (menuFocus === i ? ' focus' : '') + (ready ? '' : ' disabled') + '" data-i="' + i + '" id="card' + i + '">' +
           '<div class="ci">' + g.emoji + '</div><div class="ct">' + g.title + '</div><div class="cd">' + g.desc + '</div><div class="cn">2 to 8 players</div></div>';
       });
+      // a board of seats: joined players fill them one by one, the rest wait as dashed "?" seats
       var pl = '';
-      players.forEach(function (p) {
-        pl += chipHtml(p, !forScreen && !seenChips[p.pid] ? 'pop' : '');
-        if (!forScreen) seenChips[p.pid] = 1;
-      });
-      var title = players.length === 0 ? 'Scan the code to join' : (players.length + ' of ' + MAXP + ' players' + (ready ? '' : ' · need at least ' + MINP));
+      for (var si = 0; si < Math.max(MAXP, players.length); si++) {
+        var sp = players[si];
+        if (sp) {
+          pl += '<div class="seat">' + chipHtml(sp, !forScreen && !seenChips[sp.pid] ? 'pop' : '') + '</div>';
+          if (!forScreen) seenChips[sp.pid] = 1;
+        } else {
+          pl += '<div class="seat empty' + (si < MINP ? ' need' : '') + '"><span class="av">?</span><span class="nm">Player ' + (si + 1) + '</span></div>';
+        }
+      }
+      var title = players.length === 0 ? 'Scan the code to grab a seat!' : (players.length + ' of ' + MAXP + ' players' + (ready ? '' : ' · need at least ' + MINP));
       var verText = 'v' + appVersion();
       if (APP) verText += updateWaiting() ? ' · ⬆️ Update available' : ' · Check for updates';
       var ver = '<div class="ver' + (APP ? ' btnlike' : '') + (menuFocus === -1 ? ' focus' : '') + (updateWaiting() ? ' new' : '') + '" data-i="-1" id="ver">' + verText + '</div>';
@@ -567,8 +573,7 @@
       return '<div class="screen menu">' + (forScreen ? '' : '<div class="topbar">' + joinBtn + net + mus + ver + '</div>') +
         '<div class="menu-left">' + logoHtml() + join + '</div>' +
         '<div class="menu-right"><div class="pick">' + (GAMES.length > 1 ? 'Pick a game!' : 'Ready to play?') + '</div><div class="cards">' + cards + '</div>' +
-        '<div class="players-box"><div class="players-title">' + title + '</div><div class="players">' +
-        (pl || '<div class="noplayers">Nobody here yet. Grab a phone or tablet!</div>') + '</div></div></div>' +
+        '<div class="players-box"><div class="players-title">' + title + '</div><div class="players">' + pl + '</div></div></div>' +
         (forScreen ? '<div class="hint"><b>OK</b> to start · <b>BACK</b> to leave</div></div>' : '<div class="hint">' + (GAMES.length > 1 ? '◀ ▶ choose a game · <b>OK</b> to pick' : '<b>OK</b> to start') + ' · ▲ ' + (RELAY ? 'online, ' : '') + 'music' + (APP ? ' &amp; updates' : '') + ' · <b>BACK</b> to quit</div></div>');
   }
   scenes.menu = {
